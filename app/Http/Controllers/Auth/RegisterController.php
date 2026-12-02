@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Support\RegistrationOtp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -11,7 +11,8 @@ use Illuminate\View\View;
 
 /**
  * Use case Akun "Register Account" (CDR 1.1.1).
- * Verifikasi OTP belum diimplementasikan; akun langsung aktif dengan role Staff.
+ * Langkah 1: validasi data lalu kirim kode OTP ke email. Akun baru disimpan setelah OTP diverifikasi
+ * di RegisterOtpController, dengan role Staff dan status aktif.
  */
 class RegisterController extends Controller
 {
@@ -20,7 +21,7 @@ class RegisterController extends Controller
         return view('auth.register');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, RegistrationOtp $otp): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -39,9 +40,17 @@ class RegisterController extends Controller
             'password.min' => 'Password minimal 8 karakter.',
         ]);
 
-        // role, account_status, dan failed_login_attempts memakai nilai default dari model (Staff, aktif, 0)
-        User::create($data);
+        try {
+            $otp->start($data);
+        } catch (\Throwable $e) {
+            report($e);
 
-        return redirect()->route('login')->with('success', 'Registrasi berhasil. Silakan masuk dengan akun Anda.');
+            return back()
+                ->withErrors(['email' => 'Kode OTP gagal dikirim ke email. Periksa alamat email atau coba lagi beberapa saat lagi.'])
+                ->withInput($request->except('password', 'password_confirmation'));
+        }
+
+        return redirect()->route('register.otp')
+            ->with('success', 'Kode OTP sudah dikirim ke email Anda.');
     }
 }
