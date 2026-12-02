@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Menu;
 use App\Models\Order;
+use App\Services\InventorySyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -73,10 +75,29 @@ class OrderController extends Controller
         return redirect()->route('order.pesanan')->with('success', 'Pesanan berhasil dibuat.');
     }
 
-    // UPDATE: proses pesanan (ubah status menjadi processed)
-    public function process(Order $order)
+    // UPDATE: proses pesanan (ubah status menjadi processed & sinkronkan pengurangan stok inventaris)
+    public function process(Order $order, InventorySyncService $inventorySync)
     {
-        $order->update(['status' => 'processed']);
+        if ($order->status !== 'pending') {
+            return back()->with('error', 'Pesanan sudah diproses atau dibatalkan.');
+        }
+
+        try {
+            $deducted = DB::transaction(function () use ($order, $inventorySync) {
+                $summary = $inventorySync->deductForOrder($order);
+                $order->update(['status' => 'processed']);
+
+                return $summary;
+            });
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->validator->errors()->first());
+        }
+
+        if ($deducted !== []) {
+            $detail = collect($deducted)->map(fn ($qty, $name) => "{$name} -{$qty}")->implode(', ');
+
+            return back()->with('success', "Pesanan diproses dan stok inventaris diperbarui ({$detail}).");
+        }
 
         return back()->with('success', 'Pesanan diproses.');
     }

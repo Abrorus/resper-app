@@ -14,14 +14,24 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(ManagerSeeder::class);
 
-        User::factory()->cashier()->create([
-            'name' => 'Kasir Contoh',
-            'email' => 'kasir@resper.test',
-        ]);
+        if (! User::where('email', 'kasir@resper.test')->exists()) {
+            User::factory()->cashier()->create([
+                'name' => 'Kasir Contoh',
+                'email' => 'kasir@resper.test',
+            ]);
+        }
 
-        User::factory()->staff()->create([
-            'name' => 'Staff Contoh',
-            'email' => 'staff@resper.test',
+        if (! User::where('email', 'staff@resper.test')->exists()) {
+            User::factory()->staff()->create([
+                'name' => 'Staff Contoh',
+                'email' => 'staff@resper.test',
+            ]);
+        }
+
+        $this->call([
+            InventorySeeder::class,
+            MenuSeeder::class,
+            FinanceSeeder::class,
         ]);
     }
 }
