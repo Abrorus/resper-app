@@ -77,7 +77,9 @@ class ExpenseTransactionController extends Controller
             'description' => $data['description'] ?? null, 'transaction_date' => $data['transaction_date']];
 
         if ($lama == $baru) {
-            return back()->withInput()->with('info', 'Tidak ada perubahan. Ubah minimal satu data sebelum menyimpan koreksi.');
+            // Alternate b: data tidak berubah, kembali ke halaman Koreksi Transaksi tanpa TransactionLog.
+            return redirect()->route('finance.corrections.index')
+                ->with('info', 'Tidak ada perubahan pada ' . $expense->label() . '. Koreksi tidak disimpan.');
         }
 
         DB::transaction(function () use ($expense, $lama, $baru, $request) {
@@ -93,7 +95,7 @@ class ExpenseTransactionController extends Controller
             ]);
         });
 
-        return redirect()->route('finance.report')
+        return redirect()->route('finance.corrections.index')
             ->with('success', 'Koreksi transaksi pengeluaran berhasil disimpan.');
     }
 
@@ -113,7 +115,7 @@ class ExpenseTransactionController extends Controller
             $expense->delete();
         });
 
-        return redirect()->route('finance.report')
+        return redirect()->route('finance.corrections.index')
             ->with('success', 'Transaksi pengeluaran berhasil dihapus.');
     }
 

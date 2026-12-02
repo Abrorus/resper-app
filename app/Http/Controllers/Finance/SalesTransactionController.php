@@ -103,7 +103,9 @@ class SalesTransactionController extends Controller
         $baru = ['payment_method' => $data['payment_method'], 'amount' => (int) $data['amount'], 'transaction_date' => $data['transaction_date']];
 
         if ($lama == $baru) {
-            return back()->withInput()->with('info', 'Tidak ada perubahan. Ubah minimal satu data sebelum menyimpan koreksi.');
+            // Alternate b: data tidak berubah, kembali ke halaman Koreksi Transaksi tanpa TransactionLog.
+            return redirect()->route('finance.corrections.index')
+                ->with('info', 'Tidak ada perubahan pada ' . $sale->label() . '. Koreksi tidak disimpan.');
         }
 
         DB::transaction(function () use ($sale, $lama, $baru, $request) {
@@ -119,7 +121,7 @@ class SalesTransactionController extends Controller
             ]);
         });
 
-        return redirect()->route('finance.report')->with('success', 'Koreksi transaksi penjualan berhasil disimpan.');
+        return redirect()->route('finance.corrections.index')->with('success', 'Koreksi transaksi penjualan berhasil disimpan.');
     }
 
     /** Delete: batalkan pencatatan, Order kembali muncul di daftar belum tercatat. */
@@ -138,7 +140,7 @@ class SalesTransactionController extends Controller
             $sale->delete();
         });
 
-        return redirect()->route('finance.report')
+        return redirect()->route('finance.corrections.index')
             ->with('success', 'Transaksi penjualan dihapus. Order kembali ke daftar belum tercatat.');
     }
 
