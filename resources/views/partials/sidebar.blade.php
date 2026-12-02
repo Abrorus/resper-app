@@ -14,6 +14,7 @@
          'sub' => [
              ['label' => 'Pesanan', 'route' => 'order.pesanan'],
              ['label' => 'Delivery Order', 'route' => 'order.delivery'],
+             ['label' => 'Kelola Menu', 'route' => 'order.menu.index', 'pola' => 'order.menu.*', 'izin' => 'kelola-menu'],
          ]],
         ['label' => 'Inventaris', 'route' => 'inventory.index', 'pola' => 'inventory.*', 'izin' => 'kelola-inventaris',
          'ikon' => '<path d="M12 3 3 7.5l9 4.5 9-4.5Z"/><path d="M3 7.5V17l9 4.5 9-4.5V7.5M12 12v9.5"/>'],

@@ -23,6 +23,7 @@ final class RolePermissions
 
         // Modul Pemesanan (Kasir sebagai pelaksana harian, Manajer sebagai otoritas tertinggi & pemantau operasional)
         'kelola-pesanan' => [UserRole::Manager, UserRole::Cashier], // order.*
+        'kelola-menu' => [UserRole::Manager],                       // order.menu.* (hanya Manajer yang boleh tambah/ubah/hapus menu & harga)
 
         // Modul Keuangan
         'lihat-laporan-keuangan' => [UserRole::Manager],            // finance.report (Keuangan-3)
