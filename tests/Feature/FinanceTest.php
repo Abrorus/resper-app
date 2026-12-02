@@ -95,11 +95,66 @@ class FinanceTest extends TestCase
 
         $this->actingAs(User::factory()->manager()->create());
         $data = ['category' => 'Bahan baku', 'amount' => 175000, 'description' => 'Beli telur', 'transaction_date' => now()->toDateString()];
-        $this->put(route('finance.expenses.update', $expense), $data)->assertRedirect(route('finance.report'));
+        $this->put(route('finance.expenses.update', $expense), $data)->assertRedirect(route('finance.corrections.index'));
         $this->assertSame(175000, $expense->fresh()->amount);
 
-        $this->delete(route('finance.expenses.destroy', $expense))->assertRedirect(route('finance.report'));
+        $this->delete(route('finance.expenses.destroy', $expense))->assertRedirect(route('finance.corrections.index'));
         $this->assertDatabaseMissing('expense_transactions', ['id' => $expense->id]);
         $this->assertSame(['ubah', 'hapus'], TransactionLog::orderBy('id')->pluck('action')->all());
+    }
+
+    public function test_halaman_koreksi_menampilkan_seluruh_transaksi_tercatat(): void
+    {
+        ExpenseTransaction::create([
+            'category' => 'Utilitas', 'amount' => 500000, 'description' => 'Listrik dan gas', 'transaction_date' => now()->toDateString(),
+        ]);
+        $order = $this->order(75000);
+        SalesTransaction::create([
+            'order_id' => $order->id, 'payment_method' => 'QRIS', 'amount' => 75000, 'transaction_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs(User::factory()->manager()->create())
+            ->get(route('finance.corrections.index'))
+            ->assertOk()
+            ->assertSee('Listrik dan gas')
+            ->assertSee('Order #' . $order->order_number)
+            ->assertSee('Koreksi');
+
+        $this->get(route('finance.corrections.index', ['jenis' => 'Pengeluaran']))
+            ->assertSee('Listrik dan gas')
+            ->assertDontSee('Order #' . $order->order_number);
+    }
+
+    public function test_koreksi_tanpa_perubahan_kembali_ke_halaman_koreksi_tanpa_log(): void
+    {
+        $expense = ExpenseTransaction::create([
+            'category' => 'Bahan baku', 'amount' => 150000, 'description' => 'Beli telur', 'transaction_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs(User::factory()->manager()->create())
+            ->put(route('finance.expenses.update', $expense), [
+                'category' => 'Bahan baku', 'amount' => 150000, 'description' => 'Beli telur', 'transaction_date' => now()->toDateString(),
+            ])
+            ->assertRedirect(route('finance.corrections.index'))
+            ->assertSessionHas('info');
+
+        $this->assertSame(0, TransactionLog::count());
+    }
+
+    public function test_koreksi_penjualan_boleh_berbeda_dari_total_order_dan_tidak_valid_jika_nol(): void
+    {
+        $order = $this->order(50000);
+        $sale = SalesTransaction::create([
+            'order_id' => $order->id, 'payment_method' => 'Tunai', 'amount' => 50000, 'transaction_date' => now()->toDateString(),
+        ]);
+        $this->actingAs(User::factory()->manager()->create());
+
+        $this->put(route('finance.sales.update', $sale), ['payment_method' => 'Tunai', 'amount' => 0, 'transaction_date' => now()->toDateString()])
+            ->assertSessionHasErrors('amount');
+
+        $this->put(route('finance.sales.update', $sale), ['payment_method' => 'QRIS', 'amount' => 45000, 'transaction_date' => now()->toDateString()])
+            ->assertRedirect(route('finance.corrections.index'));
+        $this->assertSame(45000, $sale->fresh()->amount);
+        $this->assertSame(1, TransactionLog::count());
     }
 }

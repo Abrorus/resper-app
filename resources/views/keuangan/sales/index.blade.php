@@ -71,7 +71,7 @@
                             @if ($aktif && $errors->sales->has('amount'))<span class="text-[0.85rem] text-[#c2362f]">{{ $errors->sales->first('amount') }}</span>@endif
                         </label>
 
-                        <button type="submit" class="mt-auto cursor-pointer rounded-lg bg-[#0b3d31] px-4.5 py-2.5 font-semibold text-white hover:bg-[#12503f]">Catat penjualan</button>
+                        <button type="submit" class="mt-auto cursor-pointer rounded-lg bg-[#0b3d31] px-4.5 py-2.5 font-semibold text-white hover:bg-[#12503f]">Catat Transaksi</button>
                     </form>
                 @endforeach
             </div>
@@ -81,7 +81,7 @@
     {{-- Riwayat penjualan --}}
     <section class="rounded-xl border border-[#dce3e0] bg-white px-4 pb-4 pt-5 md:px-6 md:pb-5" aria-labelledby="judul-riwayat">
         <h2 id="judul-riwayat" class="font-['Bricolage_Grotesque',sans-serif] text-xl font-semibold">Riwayat transaksi penjualan</h2>
-        <p class="mb-3 mt-0.5 text-[0.92rem] text-[#5a6b66]">Transaksi yang salah input dikoreksi oleh Manajer melalui Laporan Keuangan.</p>
+        <p class="mb-3 mt-0.5 text-[0.92rem] text-[#5a6b66]">Transaksi yang salah input dikoreksi oleh Manajer melalui halaman Koreksi Transaksi.</p>
 
         @if ($sales->isEmpty())
             <p class="rounded-lg border border-dashed border-[#dce3e0] px-6 py-10 text-center text-[#5a6b66]">Belum ada transaksi penjualan yang tercatat.</p>

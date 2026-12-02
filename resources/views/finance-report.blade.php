@@ -25,8 +25,8 @@
                         <span>sampai</span>
                         <input type="date" id="tgl-akhir" aria-label="Tanggal akhir" max="{{ $hariIni }}" class="bg-transparent p-1 text-[#13211e] outline-none">
                     </div>
-                    <button type="submit" class="cursor-pointer rounded-lg bg-[#0b3d31] px-4.5 py-2.5 font-semibold text-white hover:bg-[#12503f]">Terapkan filter</button>
-                    <button type="button" id="btn-reset" class="cursor-pointer rounded-lg border border-[#dce3e0] bg-white px-3.5 py-2 hover:border-[#13211e]">Atur ulang</button>
+                    <button type="submit" class="cursor-pointer rounded-lg bg-[#0b3d31] px-4.5 py-2.5 font-semibold text-white hover:bg-[#12503f]">Terapkan Filter</button>
+                    <button type="button" id="btn-reset" class="cursor-pointer rounded-lg border border-[#dce3e0] bg-white px-3.5 py-2 hover:border-[#13211e]">Batalkan Filter</button>
                 </div>
                 <p id="filter-error" role="alert" hidden class="text-[0.9rem] font-medium text-[#c2362f]"></p>
             </form>
@@ -436,7 +436,7 @@
         if (!rows.length) {
             const pesan = kini.rows.length
                 ? 'Tidak ada transaksi yang cocok. Ubah kata kunci atau pilih tab lain.'
-                : 'Tidak ada transaksi pada periode ini. Pilih periode lain atau tekan Atur ulang.';
+                : 'Tidak ada transaksi pada periode ini. Pilih periode lain atau tekan Batalkan Filter.';
             $('#baris').innerHTML = '<tr class="block md:table-row"><td colspan="5" class="block px-3 py-9 text-center text-[#5a6b66] md:table-cell">' + pesan + '</td></tr>';
         } else {
             $('#baris').innerHTML = tampil.map(t => {
@@ -520,7 +520,7 @@
         $('#cari').value = '';
         aturTab('semua');
         pakaiPreset(7);
-        toast('Filter diatur ulang ke 7 hari terakhir.');
+        toast('Filter dibatalkan. Laporan kembali ke 7 hari terakhir.');
     });
 
     // ---------- Tab, pencarian, halaman ----------

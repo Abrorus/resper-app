@@ -9,11 +9,11 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Transaksi Pengeluaran</h1>
-            <p class="mt-1.5 text-[#5a6b66]">Biaya operasional restoran yang dicatat oleh Kasir. Kesalahan input dikoreksi oleh Manajer melalui Laporan Keuangan.</p>
+            <p class="mt-1.5 text-[#5a6b66]">Biaya operasional restoran yang dicatat oleh Kasir. Kesalahan input dikoreksi oleh Manajer melalui halaman Koreksi Transaksi.</p>
         </div>
         <a href="{{ route('finance.expenses.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-[#0b3d31] px-4.5 py-2.5 font-semibold text-white hover:bg-[#12503f]">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            Catat pengeluaran
+            Tambah Pengeluaran
         </a>
     </div>
 
@@ -29,11 +29,11 @@
                 </p>
             </div>
             <form method="GET" action="{{ route('finance.expenses.index') }}" class="flex w-full flex-wrap items-center gap-2 md:w-auto">
-                <label class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#dce3e0] px-3 py-2 text-[#5a6b66] focus-within:border-[#0b3d31] focus-within:ring-3 focus-within:ring-[#0b3d31]/12 md:w-60 md:flex-none">
+                <label class="flex min-w-0 basis-full items-center gap-2 rounded-lg border border-[#dce3e0] px-3 py-2 text-[#5a6b66] md:basis-auto focus-within:border-[#0b3d31] focus-within:ring-3 focus-within:ring-[#0b3d31]/12 md:w-60">
                     <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                     <input type="search" name="cari" value="{{ $cari }}" placeholder="Cari keterangan" aria-label="Cari keterangan" class="w-full bg-transparent text-[#13211e] outline-none">
                 </label>
-                <select name="kategori" aria-label="Filter kategori" class="rounded-lg border border-[#dce3e0] bg-white px-3 py-2 outline-none focus:border-[#0b3d31]">
+                <select name="kategori" aria-label="Filter kategori" class="min-w-0 flex-1 rounded-lg border border-[#dce3e0] bg-white px-3 py-2 outline-none focus:border-[#0b3d31] md:flex-none">
                     <option value="">Semua kategori</option>
                     @foreach ($categories as $k)
                         <option value="{{ $k }}" @selected($kategori === $k)>{{ $k }}</option>
@@ -51,8 +51,8 @@
                 @if ($cari !== '' || $kategori !== '')
                     <p>Tidak ada pengeluaran yang cocok dengan filter. Ubah kata kunci atau pilih kategori lain.</p>
                 @else
-                    <p>Belum ada transaksi pengeluaran. Catat pengeluaran pertama agar laporan keuangan terisi.</p>
-                    <a href="{{ route('finance.expenses.create') }}" class="font-semibold text-[#12795a] hover:underline">Catat pengeluaran</a>
+                    <p>Belum ada transaksi pengeluaran. Tambahkan pengeluaran pertama agar laporan keuangan terisi.</p>
+                    <a href="{{ route('finance.expenses.create') }}" class="font-semibold text-[#12795a] hover:underline">Tambah Pengeluaran</a>
                 @endif
             </div>
         @else
