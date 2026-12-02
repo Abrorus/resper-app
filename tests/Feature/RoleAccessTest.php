@@ -67,6 +67,17 @@ class RoleAccessTest extends TestCase
             ->assertSee('Kelola Role Pengguna');
     }
 
+    public function test_manajer_bisa_membuka_semua_modul_operasional_termasuk_pemesanan(): void
+    {
+        $this->actingAs(User::factory()->manager()->create());
+
+        $this->get(route('order.pesanan'))->assertOk();
+        $this->get(route('order.delivery'))->assertOk();
+        $this->get(route('inventory.index'))->assertOk();
+        $this->get(route('staff.index'))->assertOk();
+        $this->get(route('finance.report'))->assertOk();
+    }
+
     public function test_manajer_bisa_mengubah_role_kasir_menjadi_staff(): void
     {
         $manager = User::factory()->manager()->create();

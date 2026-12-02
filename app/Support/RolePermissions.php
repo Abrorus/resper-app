@@ -21,8 +21,8 @@ final class RolePermissions
         'lihat-jadwal' => [UserRole::Manager, UserRole::Staff, UserRole::Cashier], // staff.schedule
         'kelola-jadwal' => [UserRole::Manager],                     // tombol Add Schedule
 
-        // Modul Pemesanan
-        'kelola-pesanan' => [UserRole::Cashier],                    // order.*
+        // Modul Pemesanan (Kasir sebagai pelaksana harian, Manajer sebagai otoritas tertinggi & pemantau operasional)
+        'kelola-pesanan' => [UserRole::Manager, UserRole::Cashier], // order.*
 
         // Modul Keuangan
         'lihat-laporan-keuangan' => [UserRole::Manager],            // finance.report (Keuangan-3)
