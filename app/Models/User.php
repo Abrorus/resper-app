@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountStatus;
 use App\Enums\UserRole;
+use App\Notifications\ResetPasswordNotification;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -73,5 +74,11 @@ class User extends Authenticatable
     public function scopeRole(Builder $query, UserRole $role): Builder
     {
         return $query->where('role', $role->value);
+    }
+
+    /** Kirim tautan reset password dengan email berbahasa Indonesia (alternate flow "Lupa Password"). */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 }
