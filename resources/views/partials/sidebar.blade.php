@@ -63,7 +63,7 @@
 
 <aside class="flex min-w-0 items-center gap-4 overflow-x-auto bg-[#0b3d31] px-4 py-3 text-[#b5ccc4] md:sticky md:top-0 md:h-screen md:flex-col md:items-stretch md:gap-7 md:px-4 md:py-6" aria-label="Navigasi">
     <a href="{{ route('dashboard') }}" class="flex shrink-0 items-center gap-2 px-2 text-white">
-        <svg class="h-7 w-7 text-[#27AE60]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 4 12l7 7"/><path d="M20 5l-7 7 7 7"/></svg>
+        <img src="{{ asset('images/resper-logo-light.png') }}" alt="" class="h-8 w-auto">
         <span class="text-xl font-bold tracking-wide">RESPER</span>
     </a>
 
