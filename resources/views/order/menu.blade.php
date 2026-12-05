@@ -10,7 +10,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="text-xl font-semibold sm:text-2xl">Kelola Menu Restoran</h1>
-            <p class="mt-1 text-sm text-gray-500">Tambah, ubah, atau hapus daftar menu dan harga jual (khusus Manajer Restoran).</p>
+            <p class="mt-1 text-sm text-gray-500">Tambah, ubah, atau hapus daftar menu, harga jual, dan bahan per porsi (khusus Manajer Restoran).</p>
         </div>
         <button type="button" id="btn-add-menu"
                 class="inline-flex items-center gap-2 rounded-xl bg-[#27AE60] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#1f9a52]">
@@ -53,12 +53,13 @@
     {{-- Tabel Daftar Menu --}}
     <div class="mt-5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[600px] text-sm">
+            <table class="w-full min-w-[760px] text-sm">
                 <thead>
                     <tr class="bg-[#27AE60]/5 text-xs font-medium uppercase tracking-wide text-gray-500">
                         <th class="w-14 px-5 py-4 text-left">No</th>
                         <th class="px-4 py-4 text-left">Nama Menu</th>
                         <th class="px-4 py-4 text-center">Kategori</th>
+                        <th class="px-4 py-4 text-left">Bahan per Porsi</th>
                         <th class="px-4 py-4 text-right">Harga</th>
                         <th class="w-36 px-5 py-4 text-center">Aksi</th>
                     </tr>
@@ -71,6 +72,13 @@
                         <td class="px-4 py-4 text-center">
                             <span class="rounded-full bg-[#27AE60]/10 px-3 py-1 text-xs font-medium text-[#1d8a4c]">{{ $menu->category }}</span>
                         </td>
+                        <td class="px-4 py-4 text-xs text-gray-600">
+                            @forelse ($menu->ingredients as $bahan)
+                                <span class="mb-1 mr-1 inline-block rounded bg-gray-100 px-2 py-0.5">{{ $bahan->name }} × {{ $bahan->pivot->quantity }}</span>
+                            @empty
+                                <span class="text-gray-400">-</span>
+                            @endforelse
+                        </td>
                         <td class="px-4 py-4 text-right font-semibold text-gray-800">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
                         <td class="px-5 py-4 text-center">
                             <div class="inline-flex items-center gap-1.5">
@@ -79,7 +87,8 @@
                                         data-action="{{ route('order.menu.update', $menu) }}"
                                         data-name="{{ $menu->name }}"
                                         data-category="{{ $menu->category }}"
-                                        data-price="{{ $menu->price }}">Edit</button>
+                                        data-price="{{ $menu->price }}"
+                                        data-ingredients="{{ $menu->ingredients->map(fn ($b) => ['inventory_id' => $b->id, 'quantity' => $b->pivot->quantity])->values()->toJson() }}">Edit</button>
                                 <button type="button"
                                         class="btn-delete-menu rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
                                         data-action="{{ route('order.menu.destroy', $menu) }}"
@@ -89,7 +98,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-5 py-12 text-center text-gray-400">Belum ada data menu. Klik "Tambah Menu" untuk menambahkan.</td>
+                        <td colspan="6" class="px-5 py-12 text-center text-gray-400">Belum ada data menu. Klik "Tambah Menu" untuk menambahkan.</td>
                     </tr>
                 @endforelse
                 </tbody>
@@ -101,7 +110,7 @@
 @push('modals')
     {{-- Modal Tambah Menu --}}
     <div id="modal-create-menu" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/30 p-4 backdrop-blur-sm">
-        <form method="POST" action="{{ route('order.menu.store') }}" class="w-full max-w-md rounded-3xl bg-white pb-6 shadow-2xl">
+        <form method="POST" action="{{ route('order.menu.store') }}" class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white pb-6 shadow-2xl">
             @csrf
             <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
                 <h3 class="text-lg font-semibold">Tambah Menu Baru</h3>
@@ -129,15 +138,17 @@
                     <input id="create-menu-price" type="number" name="price" min="0" required placeholder="Contoh: 32000"
                            value="{{ old('price') }}" class="{{ $inputCls }}">
                 </div>
+                @include('order._ingredients')
             </div>
         </form>
     </div>
 
     {{-- Modal Edit Menu --}}
     <div id="modal-edit-menu" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/30 p-4 backdrop-blur-sm">
-        <form id="form-edit-menu" method="POST" action="#" class="w-full max-w-md rounded-3xl bg-white pb-6 shadow-2xl">
+        <form id="form-edit-menu" method="POST" action="#" class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white pb-6 shadow-2xl">
             @csrf @method('PUT')
             <input type="hidden" name="search" value="{{ $search }}">
+            <input type="hidden" name="sync_ingredients" value="1">
             <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
                 <h3 class="text-lg font-semibold">Edit Menu</h3>
                 <div class="flex gap-2">
@@ -162,6 +173,7 @@
                     <label for="edit-menu-price" class="mb-1.5 block text-sm font-medium text-gray-700">Harga (Rp)</label>
                     <input id="edit-menu-price" type="number" name="price" min="0" required class="{{ $inputCls }}">
                 </div>
+                @include('order._ingredients')
             </div>
         </form>
     </div>
@@ -188,10 +200,68 @@
         const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex');
     });
 
-    document.getElementById('btn-add-menu').addEventListener('click', () => openMenuModal('modal-create-menu'));
     document.querySelectorAll('[data-close-menu]').forEach(b => b.addEventListener('click', closeMenuModals));
     ['modal-create-menu', 'modal-edit-menu', 'modal-delete-menu'].forEach(id => {
         document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) closeMenuModals(); });
+    });
+
+    // ---- Bahan per porsi ----
+    const inventoryOptions = @json($inventories->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'total' => $i->total])->values());
+    let ingredientIndex = 0;
+
+    const toggleEmpty = block => {
+        block.querySelector('.ingredient-empty')
+            .classList.toggle('hidden', block.querySelector('.ingredient-rows').children.length > 0);
+    };
+
+    const addIngredientRow = (block, data = {}) => {
+        const i = ingredientIndex++;
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+
+        const select = document.createElement('select');
+        select.name = `ingredients[${i}][inventory_id]`;
+        select.required = true;
+        select.className = 'h-10 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm';
+        inventoryOptions.forEach(o => select.add(
+            new Option(`${o.name} (stok ${o.total})`, o.id, false, String(o.id) === String(data.inventory_id))
+        ));
+
+        const qty = document.createElement('input');
+        qty.type = 'number';
+        qty.min = 1;
+        qty.required = true;
+        qty.name = `ingredients[${i}][quantity]`;
+        qty.value = data.quantity || 1;
+        qty.title = 'Jumlah bahan per porsi';
+        qty.className = 'h-10 w-20 rounded-xl border border-gray-200 px-2 text-sm';
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '✕';
+        del.className = 'px-2 text-red-500';
+        del.addEventListener('click', () => { row.remove(); toggleEmpty(block); });
+
+        row.append(select, qty, del);
+        block.querySelector('.ingredient-rows').append(row);
+        toggleEmpty(block);
+    };
+
+    const resetIngredients = (block, list = []) => {
+        block.querySelector('.ingredient-rows').innerHTML = '';
+        list.forEach(item => addIngredientRow(block, item));
+        toggleEmpty(block);
+    };
+
+    document.querySelectorAll('.ingredient-block').forEach(block => {
+        block.querySelector('.btn-add-ingredient').addEventListener('click', () => addIngredientRow(block));
+        toggleEmpty(block);
+    });
+
+    // ---- Tombol-tombol ----
+    document.getElementById('btn-add-menu').addEventListener('click', () => {
+        resetIngredients(document.querySelector('#modal-create-menu .ingredient-block'));
+        openMenuModal('modal-create-menu');
     });
 
     document.querySelectorAll('.btn-edit-menu').forEach(btn => btn.addEventListener('click', () => {
@@ -199,6 +269,10 @@
         document.getElementById('edit-menu-name').value = btn.dataset.name;
         document.getElementById('edit-menu-category').value = btn.dataset.category;
         document.getElementById('edit-menu-price').value = btn.dataset.price;
+        resetIngredients(
+            document.querySelector('#modal-edit-menu .ingredient-block'),
+            JSON.parse(btn.dataset.ingredients || '[]')
+        );
         openMenuModal('modal-edit-menu');
     }));
 
@@ -207,5 +281,9 @@
         document.getElementById('delete-menu-name').textContent = btn.dataset.name;
         openMenuModal('modal-delete-menu');
     }));
+
+    @if ($errors->createMenu->any())
+        openMenuModal('modal-create-menu');
+    @endif
 </script>
 @endpush
