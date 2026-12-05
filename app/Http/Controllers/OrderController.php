@@ -8,6 +8,7 @@ use App\Services\InventorySyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
@@ -52,7 +53,7 @@ class OrderController extends Controller
 
         DB::transaction(function () use ($data) {
             $order = Order::create([
-                'order_number'  => 'ORD-' . now()->format('ymdHis'),
+                'order_number' => 'ORD-' . now()->format('ymdHis') . '-' . Str::upper(Str::random(3)),
                 'customer_name' => $data['customer_name'] ?? null,
                 'guest_count'   => $data['guest_count'] ?? null,
                 'table_number'  => $data['table_number'] ?? null,
@@ -105,6 +106,10 @@ class OrderController extends Controller
     // DELETE: batalkan pesanan (ubah status menjadi cancelled)
     public function destroy(Order $order)
     {
+        if ($order->status !== 'pending') {
+            return back()->with('error', 'Hanya pesanan berstatus pending yang dapat dibatalkan.');
+        }
+
         $order->update(['status' => 'cancelled']);
 
         return back()->with('success', 'Pesanan dibatalkan.');
