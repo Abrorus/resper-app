@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Inventory;
+use App\Models\Menu;
 use App\Models\Order;
 use Illuminate\Validation\ValidationException;
 
@@ -46,10 +47,25 @@ class InventorySyncService
     {
         $order->loadMissing('items');
 
+        $menus = Menu::with('ingredients')
+            ->whereIn('name', $order->items->pluck('menu_name'))
+            ->get()
+            ->keyBy('name');
+
         $requirements = [];
 
         foreach ($order->items as $item) {
-            $ingredients = self::RECIPES[$item->menu_name] ?? [$item->menu_name => 1];
+            $menu = $menus->get($item->menu_name);
+
+            if ($menu && $menu->ingredients->isNotEmpty()) {
+                // Resep dari database (diatur di halaman Kelola Menu)
+                $ingredients = $menu->ingredients
+                    ->mapWithKeys(fn ($bahan) => [$bahan->name => (int) $bahan->pivot->quantity])
+                    ->all();
+            } else {
+                // Cadangan: resep bawaan, atau bahan yang namanya sama dengan menu
+                $ingredients = self::RECIPES[$item->menu_name] ?? [$item->menu_name => 1];
+            }
 
             foreach ($ingredients as $inventoryName => $qtyPerPortion) {
                 $requirements[$inventoryName] = ($requirements[$inventoryName] ?? 0) + ($qtyPerPortion * (int) $item->quantity);
