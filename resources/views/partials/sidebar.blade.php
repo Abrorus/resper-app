@@ -91,14 +91,43 @@
         @endforeach
     </nav>
 
-    <div class="mt-auto hidden items-center gap-3 rounded-xl bg-white/5 p-3 md:flex">
-        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e9efe9] font-bold text-[#0b3d31]" aria-hidden="true">{{ mb_strtoupper(mb_substr($namaUser, 0, 1)) }}</div>
-        <div class="min-w-0 flex-1">
-            <b class="block truncate font-semibold text-white">{{ $namaUser }}</b>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="cursor-pointer text-[0.82rem] hover:text-white hover:underline">Keluar</button>
-            </form>
+    <div class="mt-auto hidden flex-col gap-3 rounded-xl bg-white/5 p-3 md:flex">
+        <div class="flex items-center gap-3">
+            <div class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e9efe9] font-bold text-[#0b3d31]" aria-hidden="true">{{ mb_strtoupper(mb_substr($namaUser, 0, 1)) }}</div>
+            <b class="block min-w-0 flex-1 truncate font-semibold text-white">{{ $namaUser }}</b>
         </div>
+        <button type="button" data-logout class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#e5534b] px-3 py-2 text-[0.9rem] font-semibold text-[#ff8a80] transition-colors hover:border-[#c2362f] hover:bg-[#c2362f] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5534b]">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            Logout
+        </button>
     </div>
 </aside>
+
+@push('modals')
+<dialog id="dialog-logout" aria-labelledby="judul-logout" class="m-auto w-[min(400px,calc(100vw-32px))] rounded-2xl p-0 text-[#13211e] shadow-2xl backdrop:bg-[#0b1e19]/45">
+    <form method="POST" action="{{ route('logout') }}" class="flex flex-col gap-3 px-6.5 pb-5.5 pt-6.5">
+        @csrf
+        <span class="grid h-12 w-12 place-items-center rounded-full bg-[#f9e5e3] text-[#c2362f]" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </span>
+        <h2 id="judul-logout" class="font-['Bricolage_Grotesque',sans-serif] text-[1.3rem] font-bold">Log out of RESPER?</h2>
+        <p class="text-[#5a6b66]">You will need to sign in again to access your account.</p>
+        <div class="mt-2 flex justify-end gap-2.5">
+            <button type="button" data-tutup-logout autofocus class="cursor-pointer rounded-lg border border-[#dce3e0] bg-white px-3.5 py-2 hover:border-[#13211e]">Cancel</button>
+            <button type="submit" class="cursor-pointer rounded-lg bg-[#c2362f] px-4.5 py-2 font-semibold text-white hover:bg-[#a32c26]">Logout</button>
+        </div>
+    </form>
+</dialog>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    const dialog = document.getElementById('dialog-logout');
+    document.addEventListener('click', e => {
+        if (e.target.closest('[data-logout]')) dialog.showModal();
+        if (e.target.closest('[data-tutup-logout]') || e.target === dialog) dialog.close();
+    });
+})();
+</script>
+@endpush
