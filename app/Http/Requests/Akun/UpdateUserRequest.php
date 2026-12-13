@@ -6,7 +6,6 @@ use App\Enums\AccountStatus;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -23,8 +22,7 @@ class UpdateUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user'))],
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9]{8,15}$/'],
-            // Kosongkan password jika tidak ingin mengubahnya
-            'password' => ['nullable', 'confirmed', Password::min(8)],
+            // Password tidak bisa diubah Manajer. Pegawai memakai "Lupa Password" di halaman login.
             'role' => ['required', Rule::enum(UserRole::class)],
             'account_status' => ['required', Rule::enum(AccountStatus::class)],
         ];

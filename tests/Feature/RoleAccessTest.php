@@ -12,7 +12,7 @@ class RoleAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registrasi_default_menjadi_staff_aktif(): void
+    public function test_akun_baru_default_menjadi_staff_aktif(): void
     {
         $user = User::create([
             'name' => 'Baru',

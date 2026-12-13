@@ -54,6 +54,11 @@ class ResetPasswordController extends Controller
                     $user->failed_login_attempts = 0;
                 }
 
+                // Akun yang belum diaktifkan ikut aktif, karena pemilik email sudah membuktikan email itu miliknya
+                if (! $user->isActivated()) {
+                    $user->email_verified_at = now();
+                }
+
                 $user->save();
 
                 event(new PasswordReset($user));

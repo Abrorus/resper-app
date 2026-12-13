@@ -84,11 +84,6 @@
                             class="w-full rounded-full bg-[#27AE60] py-2.5 text-sm font-semibold text-white transition hover:bg-[#229954] focus:outline-none focus:ring-2 focus:ring-[#27AE60]/40">
                         Sign In
                     </button>
-
-                    <p class="text-xs">
-                        Don't have an account?
-                        <a href="{{ route('register') }}" class="font-semibold text-[#27AE60] hover:underline">Sign Up</a>
-                    </p>
                 </form>
             </div>
 

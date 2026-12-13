@@ -12,6 +12,8 @@ Route::middleware('can:kelola-pengguna')->group(function () {
     Route::post('/akun/pengguna', [UserController::class, 'store'])->name('akun.users.store');
     Route::put('/akun/pengguna/{user}', [UserController::class, 'update'])->name('akun.users.update');
     Route::delete('/akun/pengguna/{user}', [UserController::class, 'destroy'])->name('akun.users.destroy');
+    Route::post('/akun/pengguna/{user}/aktivasi', [UserController::class, 'resendActivation'])
+        ->middleware('throttle:6,1')->name('akun.users.activation.resend');
 });
 
 Route::middleware('can:kelola-role')->group(function () {
