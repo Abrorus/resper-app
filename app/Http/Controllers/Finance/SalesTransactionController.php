@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\SalesTransaction;
 use App\Models\TransactionLog;
+use App\Support\PeriodeKeuangan;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +25,6 @@ class SalesTransactionController extends Controller
             'pendingOrders' => $this->orderBelumTercatat()->with('items')->latest()->get(),
             'sales' => SalesTransaction::with(['order', 'user'])->latest('transaction_date')->latest('id')->paginate(self::PER_PAGE),
             'totalHariIni' => SalesTransaction::whereDate('transaction_date', today())->sum('amount'),
-            'methods' => SalesTransaction::PAYMENT_METHODS,
         ]);
     }
 
@@ -32,12 +33,11 @@ class SalesTransactionController extends Controller
     {
         $data = $request->validateWithBag('sales', [
             'order_id' => ['required', 'integer'],
-            'payment_method' => ['required', Rule::in(SalesTransaction::PAYMENT_METHODS)],
+            'payment_method' => ['required', 'string'],
             'amount' => ['required', 'integer', 'min:1'],
         ], [
             'order_id.required' => 'Order belum dipilih.',
             'payment_method.required' => 'Metode pembayaran belum dipilih. Lengkapi metode pembayaran terlebih dahulu.',
-            'payment_method.in' => 'Metode pembayaran tidak valid.',
             'amount.required' => 'Nominal pembayaran tidak boleh kosong.',
             'amount.integer' => 'Nominal pembayaran harus berupa angka bulat.',
             'amount.min' => 'Nominal pembayaran harus lebih dari nol.',
@@ -50,6 +50,15 @@ class SalesTransactionController extends Controller
                 ->with('error', 'Order tidak valid: Order tidak ditemukan, dibatalkan, atau sudah tercatat.');
         }
 
+        // Alternate b: metode pembayaran harus sesuai jenis Order (offline atau pihak ketiga).
+        if (! in_array($data['payment_method'], SalesTransaction::methodsFor($order), true)) {
+            return back()->withInput()->withErrors([
+                'payment_method' => $order->type === 'third_party'
+                    ? 'Order dari ' . ($order->platform ?? 'platform pihak ketiga') . ' dibayar melalui platform. Pilih metode Platform online.'
+                    : 'Metode pembayaran tidak valid untuk Order offline.',
+            ], 'sales');
+        }
+
         // Alternate c: nominal tidak sesuai total Order.
         if ((int) $data['amount'] !== (int) $order->total) {
             return back()->withInput()->withErrors([
@@ -57,13 +66,19 @@ class SalesTransactionController extends Controller
             ], 'sales');
         }
 
-        $sale = SalesTransaction::create([
-            'order_id' => $order->id,
-            'payment_method' => $data['payment_method'],
-            'amount' => $order->total,
-            'transaction_date' => today()->toDateString(),
-            'user_id' => $request->user()?->id,
-        ]);
+        try {
+            $sale = SalesTransaction::create([
+                'order_id' => $order->id,
+                'payment_method' => $data['payment_method'],
+                'amount' => $order->total,
+                'transaction_date' => today()->toDateString(),
+                'user_id' => $request->user()?->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Dua Kasir mencatat Order yang sama pada saat bersamaan: yang kedua ditolak dengan pesan alternate a.
+            return redirect()->route('finance.sales.index')
+                ->with('error', 'Order tidak valid: Order tidak ditemukan, dibatalkan, atau sudah tercatat.');
+        }
 
         return redirect()->route('finance.sales.show', $sale)
             ->with('success', 'Transaksi penjualan berhasil dicatat dan laporan keuangan sudah diperbarui.');
@@ -80,23 +95,31 @@ class SalesTransactionController extends Controller
     {
         return view('keuangan.sales.edit', [
             'sale' => $sale->load('order'),
-            'methods' => SalesTransaction::PAYMENT_METHODS,
+            'methods' => SalesTransaction::methodsFor($sale->order),
+            'tanggalMin' => $this->tanggalPalingAwal($sale),
         ]);
     }
 
     /** Update (simpan): Keuangan-4, koreksi transaksi dan catat ke TransactionLog. */
     public function update(Request $request, SalesTransaction $sale): RedirectResponse
     {
+        $tanggalOrder = $sale->order?->created_at?->toDateString();
+        $palingAwal = $this->tanggalPalingAwal($sale);
+
         $data = $request->validate([
-            'payment_method' => ['required', Rule::in(SalesTransaction::PAYMENT_METHODS)],
+            'payment_method' => ['required', Rule::in(SalesTransaction::methodsFor($sale->order))],
             'amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
-            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
+            'transaction_date' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:' . $palingAwal],
         ], [
             'payment_method.required' => 'Metode pembayaran belum dipilih.',
+            'payment_method.in' => 'Metode pembayaran tidak sesuai jenis Order.',
             'amount.required' => 'Nominal tidak boleh kosong.',
             'amount.integer' => 'Nominal harus berupa angka bulat.',
             'amount.min' => 'Data koreksi tidak valid. Nominal harus lebih dari nol.',
             'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melewati hari ini.',
+            'transaction_date.after_or_equal' => $palingAwal === $tanggalOrder
+                ? 'Tanggal transaksi tidak boleh sebelum Order dibuat (' . $sale->order->created_at->format('d/m/Y') . ').'
+                : 'Tanggal transaksi paling awal ' . PeriodeKeuangan::tanggalPalingAwalTampil() . ' (satu tahun terakhir).',
         ]);
 
         $lama = $this->snapshot($sale);
@@ -144,12 +167,25 @@ class SalesTransactionController extends Controller
             ->with('success', 'Transaksi penjualan dihapus. Order kembali ke daftar belum tercatat.');
     }
 
-    /** Order yang boleh dicatat: belum dibatalkan dan belum punya SalesTransaction. */
+    /** Order yang boleh dicatat: belum dibatalkan, bernilai lebih dari nol, dan belum punya SalesTransaction. */
     private function orderBelumTercatat()
     {
         return Order::query()
             ->where('status', '!=', 'cancelled')
+            ->where('total', '>', 0) // Order Rp0 (misalnya menu gratis) tidak memiliki pembayaran untuk dicatat.
             ->whereNotIn('id', SalesTransaction::query()->select('order_id'));
+    }
+
+    /**
+     * Tanggal paling awal untuk koreksi penjualan: tidak sebelum Order dibuat (pembayaran tidak mungkin
+     * mendahului pesanan) dan tidak lebih dari satu tahun lalu, kecuali tanggal aslinya memang sudah lebih lama.
+     */
+    private function tanggalPalingAwal(SalesTransaction $sale): string
+    {
+        return max(
+            $sale->order?->created_at?->toDateString() ?? '',
+            min(PeriodeKeuangan::tanggalPalingAwal(), $sale->transaction_date->toDateString()),
+        );
     }
 
     private function snapshot(SalesTransaction $sale): array

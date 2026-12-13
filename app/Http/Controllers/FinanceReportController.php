@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ExpenseTransaction;
 use App\Models\SalesTransaction;
 use App\Models\TransactionLog;
+use App\Support\PeriodeKeuangan;
 use Illuminate\View\View;
 
 class FinanceReportController extends Controller
@@ -16,7 +17,7 @@ class FinanceReportController extends Controller
     public function index(): View
     {
         $hariIni = today();
-        $batasAwal = $hariIni->copy()->subYear()->toDateString();
+        $batasAwal = PeriodeKeuangan::tanggalPalingAwal();
 
         // Transaksi yang pernah dikoreksi diberi penanda "Dikoreksi".
         $dikoreksi = TransactionLog::query()
@@ -33,7 +34,7 @@ class FinanceReportController extends Controller
                 'jam' => $t->created_at?->format('H.i') ?? '00.00',
                 'jenis' => 'Penjualan',
                 'ket' => $t->label(),
-                'sub' => $t->payment_method,
+                'sub' => $t->methodLabel(),
                 'nominal' => (int) $t->amount,
                 'dikoreksi' => isset($dikoreksi['Penjualan' . $t->id]),
                 'url' => route('finance.sales.edit', $t),
@@ -62,6 +63,7 @@ class FinanceReportController extends Controller
 
         return view('finance-report', [
             'hariIni' => $hariIni->toDateString(),
+            'batasAwal' => $batasAwal,
             'transaksi' => $transaksi,
             'periodeData' => $transaksi->isEmpty()
                 ? null

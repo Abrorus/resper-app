@@ -83,6 +83,115 @@ class FinanceTest extends TestCase
         $this->assertSame(1, SalesTransaction::count());
     }
 
+    public function test_order_pihak_ketiga_dibayar_melalui_platform(): void
+    {
+        $this->actingAs(User::factory()->cashier()->create());
+        $order = $this->order(60000);
+        $order->update(['type' => 'third_party', 'platform' => 'GoFood']);
+
+        $this->get(route('finance.sales.index'))->assertSee('Platform online (GoFood)');
+
+        $this->post(route('finance.sales.store'), ['order_id' => $order->id, 'payment_method' => 'Tunai', 'amount' => 60000])
+            ->assertSessionHasErrors('payment_method', null, 'sales');
+        $this->assertSame(0, SalesTransaction::count());
+
+        $this->post(route('finance.sales.store'), ['order_id' => $order->id, 'payment_method' => SalesTransaction::PLATFORM_METHOD, 'amount' => 60000])
+            ->assertRedirect();
+        $sale = SalesTransaction::firstOrFail();
+        $this->assertSame('Platform online (GoFood)', $sale->methodLabel());
+
+        // Order offline tidak boleh memakai metode Platform online.
+        $offline = $this->order(20000);
+        $this->post(route('finance.sales.store'), ['order_id' => $offline->id, 'payment_method' => SalesTransaction::PLATFORM_METHOD, 'amount' => 20000])
+            ->assertSessionHasErrors('payment_method', null, 'sales');
+    }
+
+    public function test_perintah_data_demo_hanya_mengisi_tanggal_kosong(): void
+    {
+        User::factory()->cashier()->create();
+        ExpenseTransaction::create([
+            'category' => 'Gaji', 'amount' => 777000, 'description' => 'Data lama', 'transaction_date' => now()->subDay()->toDateString(),
+        ]);
+
+        $this->artisan('keuangan:data-demo', ['--hari' => 3, '--yes' => true])->assertSuccessful();
+
+        // Kemarin sudah punya transaksi, jadi tidak diisi; hari ini dan dua hari lalu diisi.
+        $this->assertSame(0, SalesTransaction::whereDate('transaction_date', now()->subDay()->toDateString())->count());
+        $this->assertGreaterThan(0, SalesTransaction::whereDate('transaction_date', now()->toDateString())->count());
+        $this->assertGreaterThan(0, SalesTransaction::whereDate('transaction_date', now()->subDays(2)->toDateString())->count());
+        $this->assertDatabaseHas('expense_transactions', ['amount' => 777000, 'description' => 'Data lama']);
+
+        // Total penjualan selalu sama dengan total Order-nya.
+        SalesTransaction::with('order')->get()->each(fn ($s) => $this->assertSame((int) $s->order->total, (int) $s->amount));
+
+        // Dijalankan ulang tidak menambah data.
+        $jumlah = [SalesTransaction::count(), ExpenseTransaction::count(), Order::count()];
+        $this->artisan('keuangan:data-demo', ['--hari' => 3, '--yes' => true])->assertSuccessful();
+        $this->assertSame($jumlah, [SalesTransaction::count(), ExpenseTransaction::count(), Order::count()]);
+    }
+
+    public function test_order_bernilai_nol_tidak_masuk_daftar_k1(): void
+    {
+        $this->actingAs(User::factory()->cashier()->create());
+        $gratis = $this->order(0);
+        $biasa = $this->order(15000);
+
+        $daftar = $this->get(route('finance.sales.index'))->viewData('pendingOrders')->pluck('id');
+        $this->assertFalse($daftar->contains($gratis->id));
+        $this->assertTrue($daftar->contains($biasa->id));
+    }
+
+    public function test_pencatatan_bersamaan_ditolak_dengan_pesan_bukan_error(): void
+    {
+        $kasir = User::factory()->cashier()->create();
+        $order = $this->order(40000);
+
+        // Simulasikan Kasir lain yang menyimpan Order yang sama tepat sebelum insert.
+        SalesTransaction::creating(function (SalesTransaction $s) use ($kasir) {
+            if (! SalesTransaction::where('order_id', $s->order_id)->exists()) {
+                SalesTransaction::withoutEvents(fn () => SalesTransaction::create([
+                    'order_id' => $s->order_id, 'payment_method' => 'Tunai', 'amount' => $s->amount,
+                    'transaction_date' => now()->toDateString(), 'user_id' => $kasir->id,
+                ]));
+            }
+        });
+
+        $this->actingAs($kasir)
+            ->post(route('finance.sales.store'), ['order_id' => $order->id, 'payment_method' => 'QRIS', 'amount' => 40000])
+            ->assertRedirect(route('finance.sales.index'))
+            ->assertSessionHas('error');
+        $this->assertSame(1, SalesTransaction::where('order_id', $order->id)->count());
+    }
+
+    public function test_tanggal_transaksi_dibatasi_satu_tahun_terakhir(): void
+    {
+        $this->actingAs(User::factory()->cashier()->create());
+        $this->post(route('finance.expenses.store'), [
+            'category' => 'Gaji', 'amount' => 100000, 'transaction_date' => now()->subYear()->subDay()->toDateString(),
+        ])->assertSessionHasErrors('transaction_date');
+        $this->assertSame(0, ExpenseTransaction::count());
+
+        // Transaksi lama yang sudah ada tetap bisa dikoreksi tanpa mengubah tanggalnya.
+        $lama = ExpenseTransaction::create(['category' => 'Gaji', 'amount' => 100000, 'transaction_date' => now()->subMonths(13)->toDateString()]);
+        $this->actingAs(User::factory()->manager()->create())
+            ->put(route('finance.expenses.update', $lama), ['category' => 'Gaji', 'amount' => 120000, 'transaction_date' => $lama->transaction_date->toDateString()])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(120000, $lama->fresh()->amount);
+    }
+
+    public function test_koreksi_tanggal_penjualan_tidak_boleh_sebelum_order_dibuat(): void
+    {
+        $order = $this->order(50000);
+        $order->forceFill(['created_at' => now()->subDays(3)])->saveQuietly();
+        $sale = SalesTransaction::create(['order_id' => $order->id, 'payment_method' => 'Tunai', 'amount' => 50000, 'transaction_date' => now()->toDateString()]);
+
+        $this->actingAs(User::factory()->manager()->create());
+        $this->put(route('finance.sales.update', $sale), ['payment_method' => 'Tunai', 'amount' => 50000, 'transaction_date' => now()->subDays(5)->toDateString()])
+            ->assertSessionHasErrors('transaction_date');
+        $this->put(route('finance.sales.update', $sale), ['payment_method' => 'Tunai', 'amount' => 50000, 'transaction_date' => now()->subDays(3)->toDateString()])
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_manajer_mengoreksi_dan_tercatat_di_log(): void
     {
         $expense = ExpenseTransaction::create([

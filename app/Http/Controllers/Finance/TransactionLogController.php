@@ -51,7 +51,7 @@ class TransactionLogController extends Controller
             ->map(fn (SalesTransaction $t) => [
                 'jenis' => 'Penjualan',
                 'ket' => $t->label(),
-                'sub' => 'Dibayar dengan ' . $t->payment_method,
+                'sub' => 'Dibayar dengan ' . $t->methodLabel(),
                 'nominal' => (int) $t->amount,
                 'tanggal' => $t->transaction_date,
                 'urut' => $t->transaction_date->toDateString() . ($t->created_at?->format('His') ?? '') . str_pad((string) $t->id, 8, '0', STR_PAD_LEFT),

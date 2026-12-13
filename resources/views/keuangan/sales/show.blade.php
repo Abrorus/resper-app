@@ -48,7 +48,7 @@
             <span class="font-semibold">Total</span>
             <span class="font-['Bricolage_Grotesque',sans-serif] text-[1.5rem] font-extrabold tabular-nums">{{ $rp($sale->amount) }}</span>
         </div>
-        <p class="mt-1 text-right text-[0.9rem] text-[#5a6b66]">Dibayar dengan {{ $sale->payment_method }}</p>
+        <p class="mt-1 text-right text-[0.9rem] text-[#5a6b66]">Dibayar dengan {{ $sale->methodLabel() }}</p>
 
         <p class="mt-6 text-center text-[0.85rem] text-[#5a6b66]">Terima kasih atas kunjungan Anda.</p>
     </article>

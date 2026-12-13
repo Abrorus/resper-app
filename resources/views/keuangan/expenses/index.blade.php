@@ -39,9 +39,9 @@
                         <option value="{{ $k }}" @selected($kategori === $k)>{{ $k }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="cursor-pointer rounded-lg border border-[#0b3d31] px-3.5 py-2 font-semibold text-[#0b3d31] hover:bg-[#0b3d31] hover:text-white">Terapkan</button>
+                <button type="submit" class="cursor-pointer rounded-lg border border-[#0b3d31] px-3.5 py-2 font-semibold text-[#0b3d31] hover:bg-[#0b3d31] hover:text-white">Terapkan Filter</button>
                 @if ($cari !== '' || $kategori !== '')
-                    <a href="{{ route('finance.expenses.index') }}" class="px-1 text-[0.92rem] text-[#5a6b66] underline hover:text-[#13211e]">Hapus filter</a>
+                    <a href="{{ route('finance.expenses.index') }}" class="px-1 text-[0.92rem] text-[#5a6b66] underline hover:text-[#13211e]">Batalkan Filter</a>
                 @endif
             </form>
         </div>
@@ -68,7 +68,7 @@
                 </thead>
                 <tbody class="block md:table-row-group">
                     @foreach ($expenses as $e)
-                        <tr class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 hover:bg-[#f8faf9] md:table-row md:py-0">
+                        <tr class="grid grid-cols-[minmax(0,1fr)_auto] [overflow-wrap:anywhere] gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 hover:bg-[#f8faf9] md:table-row md:py-0">
                             <td class="col-start-1 row-start-2 text-[0.85rem] tabular-nums text-[#5a6b66] md:table-cell md:p-3 md:text-[15px] md:text-[#13211e]">{{ $e->transaction_date->format('d/m/Y') }}</td>
                             <td class="col-start-1 row-start-1 md:table-cell md:p-3">
                                 <b class="font-semibold">{{ $e->label() }}</b>
