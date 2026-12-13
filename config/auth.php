@@ -99,6 +99,15 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Token aktivasi akun baru (dibuat Manajer). Memakai tabel yang sama dengan reset password,
+        // tetapi berlaku 24 jam supaya pegawai baru punya cukup waktu membuka emailnya.
+        'activations' => [
+            'provider' => 'users',
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => 1440,
+            'throttle' => 0,
+        ],
     ],
 
     /*

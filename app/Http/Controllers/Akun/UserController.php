@@ -10,11 +10,15 @@ use App\Http\Requests\Akun\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
  * CRUD data pengguna oleh Manajer (modul Akun).
+ * Akun baru dibuat tanpa password yang diketahui siapa pun. Pegawai mengaktifkan akunnya sendiri
+ * dengan membuat password lewat tautan aktivasi yang dikirim ke email.
  */
 class UserController extends Controller
 {
@@ -55,14 +59,28 @@ class UserController extends Controller
     {
         $data = $request->validated();
 
-        $user = new User($data);
+        $user = new User([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'] ?? null,
+        ]);
+        // Password acak yang tidak diketahui siapa pun. email_verified_at dibiarkan null = "Belum aktif".
+        $user->password = Hash::make(Str::random(64));
         $user->role = UserRole::from($data['role']);
-        $user->account_status = AccountStatus::from($data['account_status']);
-        $user->email_verified_at = now();
+        $user->account_status = AccountStatus::Active;
         $user->save();
 
+        try {
+            $user->sendActivationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('akun.users.index')->with('error',
+                "Pengguna {$user->name} berhasil ditambahkan, tetapi email aktivasi gagal dikirim. Gunakan tombol \"Kirim ulang link aktivasi\".");
+        }
+
         return redirect()->route('akun.users.index')
-            ->with('success', "Pengguna {$user->name} berhasil ditambahkan.");
+            ->with('success', "Pengguna {$user->name} berhasil ditambahkan. Link aktivasi sudah dikirim ke {$user->email}.");
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
@@ -83,10 +101,6 @@ class UserController extends Controller
             'phone' => $data['phone'] ?? null,
         ]);
 
-        if (! empty($data['password'])) {
-            $user->password = $data['password'];
-        }
-
         // Memulihkan akun terblokir sekaligus mereset hitungan gagal login
         if ($user->account_status === AccountStatus::Blocked && $newStatus === AccountStatus::Active) {
             $user->failed_login_attempts = 0;
@@ -96,8 +110,35 @@ class UserController extends Controller
         $user->account_status = $newStatus;
         $user->save();
 
+        $pesan = "Pengguna {$user->name} berhasil diperbarui.";
+
+        // Token aktivasi terikat ke email lama, jadi tautan yang sudah terkirim tidak berlaku lagi
+        if ($user->wasChanged('email') && ! $user->isActivated()) {
+            $pesan .= ' Email berubah, kirim ulang link aktivasi ke email yang baru.';
+        }
+
         return redirect()->route('akun.users.index', $request->only('page', 'search', 'role_filter'))
-            ->with('success', "Pengguna {$user->name} berhasil diperbarui.");
+            ->with('success', $pesan);
+    }
+
+    /** Kirim ulang tautan aktivasi untuk akun yang belum aktif. Tautan lama otomatis tidak berlaku. */
+    public function resendActivation(Request $request, User $user): RedirectResponse
+    {
+        $kembali = redirect()->route('akun.users.index', array_filter($request->only('page', 'search', 'role')));
+
+        if ($user->isActivated()) {
+            return $kembali->with('error', "Akun {$user->name} sudah aktif, tidak perlu link aktivasi.");
+        }
+
+        try {
+            $user->sendActivationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $kembali->with('error', "Link aktivasi untuk {$user->name} gagal dikirim. Coba lagi beberapa saat lagi.");
+        }
+
+        return $kembali->with('success', "Link aktivasi baru sudah dikirim ke {$user->email}. Link sebelumnya tidak berlaku lagi.");
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

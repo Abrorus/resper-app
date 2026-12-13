@@ -183,4 +183,22 @@ class ForgotPasswordTest extends TestCase
             ->assertSessionHasErrors('email');
         $this->assertGuest();
     }
+
+    public function test_reset_password_mengaktifkan_akun_yang_belum_aktif(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'baru@resper.test']);
+        $token = Password::createToken($user);
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => 'baru@resper.test',
+            'password' => 'passwordbaru123',
+            'password_confirmation' => 'passwordbaru123',
+        ])->assertRedirect(route('login'));
+
+        $this->assertTrue($user->fresh()->isActivated());
+
+        $this->post(route('login.store'), ['email' => 'baru@resper.test', 'password' => 'passwordbaru123'])
+            ->assertRedirect(route('dashboard'));
+    }
 }

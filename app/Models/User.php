@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountStatus;
 use App\Enums\UserRole;
+use App\Notifications\AccountActivationNotification;
 use App\Notifications\ResetPasswordNotification;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Password;
 
 // role, account_status, dan failed_login_attempts SENGAJA tidak dimasukkan ke Fillable
 #[Fillable(['name', 'email', 'phone', 'password'])]
@@ -24,6 +26,9 @@ class User extends Authenticatable
 
     /** Batas salah password sebelum akun diblokir (use case Login). */
     public const MAX_FAILED_LOGIN = 5;
+
+    /** Password broker untuk tautan aktivasi akun (config/auth.php, passwords.activations). */
+    public const ACTIVATION_BROKER = 'activations';
 
     protected $attributes = [
         'role' => UserRole::Staff->value,
@@ -69,6 +74,23 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->account_status === AccountStatus::Active;
+    }
+
+    /**
+     * Akun dibuat Manajer dengan email_verified_at null. Kolom ini baru diisi setelah pegawai
+     * mengatur password lewat tautan aktivasi (atau Lupa Password), jadi null berarti "Belum aktif".
+     */
+    public function isActivated(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    /** Buat token aktivasi baru (token lama otomatis tidak berlaku) lalu kirim tautannya ke email. */
+    public function sendActivationNotification(): void
+    {
+        $token = Password::broker(self::ACTIVATION_BROKER)->createToken($this);
+
+        $this->notify(new AccountActivationNotification($token));
     }
 
     public function scopeRole(Builder $query, UserRole $role): Builder
