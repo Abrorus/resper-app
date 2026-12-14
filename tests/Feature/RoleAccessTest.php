@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AccountStatus;
 use App\Enums\UserRole;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -67,15 +68,69 @@ class RoleAccessTest extends TestCase
             ->assertSee('Kelola Role Pengguna');
     }
 
-    public function test_manajer_bisa_membuka_semua_modul_operasional_termasuk_pemesanan(): void
+    public function test_manajer_tidak_bisa_mengakses_pemesanan_tetapi_tetap_bisa_modul_lain(): void
     {
         $this->actingAs(User::factory()->manager()->create());
 
-        $this->get(route('order.pesanan'))->assertOk();
-        $this->get(route('order.delivery'))->assertOk();
+        $order = Order::create([
+            'order_number' => 'ORD-TEST-MANAJER',
+            'customer_name' => 'Pelanggan Test',
+            'type' => 'offline',
+            'status' => 'pending',
+            'total' => 24000,
+        ]);
+
+        // Pemesanan hanya untuk Kasir (SRS), Manajer dipisahkan dari pencatatan pesanan
+        $this->get(route('order.pesanan'))->assertForbidden();
+        $this->get(route('order.delivery'))->assertForbidden();
+        $this->post(route('order.store'), [])->assertForbidden();
+        $this->post(route('order.simulate'))->assertForbidden();
+        $this->patch(route('order.process', $order))->assertForbidden();
+        $this->delete(route('order.destroy', $order))->assertForbidden();
+
+        $this->assertSame('pending', $order->fresh()->status);
+
         $this->get(route('inventory.index'))->assertOk();
         $this->get(route('staff.index'))->assertOk();
         $this->get(route('finance.report'))->assertOk();
+        $this->get(route('order.menu.index'))->assertOk();
+    }
+
+    public function test_sidebar_manajer_hanya_menampilkan_kelola_menu_di_pemesanan(): void
+    {
+        $this->actingAs(User::factory()->manager()->create());
+
+        $pesanan = 'href="'.route('order.pesanan').'"';
+        $delivery = 'href="'.route('order.delivery').'"';
+        $menu = 'href="'.route('order.menu.index').'"';
+
+        // Link induk Pemesanan diarahkan ke Kelola Menu
+        $this->get(route('finance.report'))
+            ->assertOk()
+            ->assertSee($menu, false)
+            ->assertDontSee($pesanan, false)
+            ->assertDontSee($delivery, false);
+
+        // Di halaman Kelola Menu, hanya submenu Kelola Menu yang tampil dan ditandai aktif
+        $html = $this->get(route('order.menu.index'))
+            ->assertOk()
+            ->assertDontSee($pesanan, false)
+            ->assertDontSee($delivery, false)
+            ->assertDontSee('>Pesanan</a>', false)
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertMatchesRegularExpression('/'.preg_quote($menu, '/').'\s+aria-current="page"/', $html);
+    }
+
+    public function test_sidebar_staff_tidak_menampilkan_pemesanan(): void
+    {
+        $this->actingAs(User::factory()->staff()->create())
+            ->get(route('staff.schedule'))
+            ->assertOk()
+            ->assertDontSee('Pemesanan')
+            ->assertDontSee('href="'.route('order.menu.index').'"', false)
+            ->assertDontSee('href="'.route('order.pesanan').'"', false);
     }
 
     public function test_manajer_bisa_mengubah_role_kasir_menjadi_staff(): void

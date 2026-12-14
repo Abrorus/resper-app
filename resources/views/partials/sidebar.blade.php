@@ -9,11 +9,12 @@
              ['label' => 'Kelola Pengguna', 'route' => 'akun.users.index', 'izin' => 'kelola-pengguna'],
              ['label' => 'Kelola Role', 'route' => 'akun.role.index', 'izin' => 'kelola-role'],
          ]],
-        ['label' => 'Pemesanan', 'route' => 'order.pesanan', 'pola' => 'order.*', 'izin' => 'kelola-pesanan',
+        // Izin per submenu: Kasir melihat Pesanan & Delivery Order, Manajer hanya Kelola Menu
+        ['label' => 'Pemesanan', 'route' => 'order.pesanan', 'pola' => 'order.*',
          'ikon' => '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6"/>',
          'sub' => [
-             ['label' => 'Pesanan', 'route' => 'order.pesanan'],
-             ['label' => 'Delivery Order', 'route' => 'order.delivery'],
+             ['label' => 'Pesanan', 'route' => 'order.pesanan', 'izin' => 'kelola-pesanan'],
+             ['label' => 'Delivery Order', 'route' => 'order.delivery', 'izin' => 'kelola-pesanan'],
              ['label' => 'Kelola Menu', 'route' => 'order.menu.index', 'pola' => 'order.menu.*', 'izin' => 'kelola-menu'],
          ]],
         ['label' => 'Inventaris', 'route' => 'inventory.index', 'pola' => 'inventory.*', 'izin' => 'kelola-inventaris',
