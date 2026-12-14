@@ -31,7 +31,7 @@
 @endphp
 
 @section('content')
-    <div id="inventory-page" data-mode="read" class="group/page">
+    <div id="inventory-page" data-mode="read" class="group/page flex min-h-[calc(100vh-5.5rem)] flex-col">
         {{-- Title + mode tabs --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -70,7 +70,7 @@
         </div>
 
         {{-- Table --}}
-        <div class="mt-5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+        <div class="mt-5 flex-1 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[640px] text-sm">
                     <thead>
@@ -110,7 +110,7 @@
 
         {{-- Pagination --}}
         @if ($inventories->lastPage() > 1)
-        <nav class="mt-6 flex items-center justify-end gap-1.5 text-sm text-gray-500" aria-label="Pagination">
+        <nav class="mt-auto flex items-center justify-end gap-1.5 pt-6 text-sm text-gray-500" aria-label="Pagination">
             <a href="{{ $inventories->previousPageUrl() }}" aria-label="Previous"
                class="grid h-9 w-9 place-items-center rounded-full transition hover:bg-white {{ $inventories->onFirstPage() ? 'pointer-events-none opacity-30' : '' }}">{{ $icon('left', 'h-4 w-4') }}</a>
             @foreach ($inventories->getUrlRange(1, $inventories->lastPage()) as $page => $url)

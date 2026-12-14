@@ -12,7 +12,7 @@ use Throwable;
 
 class InventoryController extends Controller
 {
-    private const PER_PAGE = 5;
+    private const PER_PAGE = 10;
 
     /** Inventaris-1..3: Read Inventory (daftar + pencarian + paginasi). */
     public function index(Request $request): View
@@ -27,6 +27,7 @@ class InventoryController extends Controller
                         ->orWhere('manager_name', 'like', "%{$search}%");
                 });
             })
+            ->orderBy('code')
             ->orderBy('id')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
