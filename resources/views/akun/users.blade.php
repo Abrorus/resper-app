@@ -204,7 +204,7 @@
                     @if ($key === 'create')
                         Link aktivasi akan dikirim ke email pengguna (berlaku {{ intdiv(config('auth.passwords.'.\App\Models\User::ACTIVATION_BROKER.'.expire'), 60) }} jam). Pengguna membuat password sendiri lewat link tersebut.
                     @else
-                        Password hanya bisa diubah pemilik akun lewat menu "Lupa Password" di halaman login.
+                        Password hanya bisa diubah pemilik akun lewat menu Akun / Profil atau "Lupa Password" di halaman login.
                     @endif
                 </p>
             </div>
