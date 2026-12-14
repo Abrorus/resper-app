@@ -1,10 +1,16 @@
 <?php
 
+use App\Http\Controllers\Akun\ProfileController;
 use App\Http\Controllers\Akun\UserController;
 use App\Http\Controllers\Akun\UserRoleController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/akun', 'placeholder', ['modul' => 'Akun'])->name('akun.index');
+// Profil akun sendiri, untuk semua role. Nama route akun.index dipertahankan karena dipakai sidebar.
+Route::get('/akun', [ProfileController::class, 'edit'])->name('akun.index');
+Route::put('/akun/profil', [ProfileController::class, 'update'])
+    ->middleware('throttle:10,1')->name('akun.profile.update');
+Route::put('/akun/password', [ProfileController::class, 'updatePassword'])
+    ->middleware('throttle:6,1')->name('akun.password.update');
 
 // CRUD pengguna, khusus manajer
 Route::middleware('can:kelola-pengguna')->group(function () {
