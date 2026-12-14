@@ -9,15 +9,11 @@ use Illuminate\Support\Facades\Gate;
 final class RolePermissions
 {
     public const MAP = [
-        // Modul Akun
-        'kelola-role' => [UserRole::Manager],                       // akun.role.*
-        'kelola-pengguna' => [UserRole::Manager],                   // akun.users.*
-
         // Modul Inventaris
         'kelola-inventaris' => [UserRole::Manager],                 // inventory.*
 
         // Modul Staff
-        'kelola-staf' => [UserRole::Manager],                       // staff.index
+        'kelola-staf' => [UserRole::Manager],                       // staff.index, termasuk akun login staf (hak akses, status, aktivasi)
         'lihat-jadwal' => [UserRole::Manager, UserRole::Staff, UserRole::Cashier], // staff.schedule
         'kelola-jadwal' => [UserRole::Manager],                     // tombol Add Schedule
 

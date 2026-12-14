@@ -2,20 +2,31 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Enums\AccountStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Staff\StoreStaffRequest;
+use App\Http\Requests\Staff\UpdateStaffRequest;
 use App\Models\Staff;
 use App\Models\StaffSchedule;
+use App\Models\User;
+use App\Services\StaffAccountService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
 {
-    // READ - Menampilkan data Staff dari MySQL
-    public function index()
+    // Logic akun login staf (buat, tautkan, aktivasi, status) ada di StaffAccountService
+    public function __construct(private readonly StaffAccountService $accounts) {}
+
+    // READ - Menampilkan data Staff beserta akun login-nya
+    public function index(Request $request)
     {
-        $staff = Staff::orderBy('id')
+        $staff = Staff::with('user')
+            ->orderBy('id')
             ->get()
-            ->map(function ($person) {
+            ->map(function ($person) use ($request) {
                 return [
                     'db_id' => $person->id,
                     'id' => $person->staff_id,
@@ -23,62 +34,85 @@ class StaffController extends Controller
                     'position' => $person->position,
                     'contact' => $person->contact,
                     'start_date' => $person->start_date->format('Y-m-d'),
+                    'email' => $person->user?->email,
+                    'role' => $person->user?->role->value,
+                    'role_label' => $person->user?->role->label(),
+                    'account' => $person->accountState(),
+                    'is_self' => $person->user !== null && $person->user->is($request->user()),
                 ];
             })
             ->toArray();
 
-        return view('staff.index', compact('staff'));
+        // Akun login yang belum terhubung ke data staf (akun dari seeder, dari Kelola Pengguna lama,
+        // atau dari perintah artisan pembuat manajer). Akun Nonaktif adalah mantan staf, jadi tidak ditampilkan.
+        $orphanAccounts = User::query()
+            ->whereDoesntHave('staff')
+            ->where('account_status', '!=', AccountStatus::Inactive->value)
+            ->orderBy('role')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $user) => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'role' => $user->role->value,
+                'role_label' => $user->role->label(),
+                'status_label' => $user->isActive() && ! $user->isActivated() ? 'Belum aktif' : $user->account_status->label(),
+            ])
+            ->toArray();
+
+        return view('staff.index', [
+            'staff' => $staff,
+            'orphanAccounts' => $orphanAccounts,
+            'roles' => UserRole::cases(),
+        ]);
     }
 
-    // CREATE - Menambahkan data Staff ke MySQL
-    public function store(Request $request)
+    // CREATE - Menambahkan data Staff sekaligus akun login-nya
+    public function store(StoreStaffRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'staff_id' => 'required|string|max:20|unique:staff,staff_id',
-            'name' => 'required|string|max:100',
-            'position' => 'required|string|max:100',
-            'contact' => 'required|string|max:30',
-            'start_date' => 'required|date',
+        [$jenis, $pesan] = $this->accounts->create($request->validated(), $request->user());
+
+        return redirect()->route('staff.index')->with($jenis, $pesan);
+    }
+
+    // UPDATE - Memperbarui data Staff dan akun login-nya
+    public function update(UpdateStaffRequest $request, Staff $staff): RedirectResponse
+    {
+        [$jenis, $pesan] = $this->accounts->update($staff, $request->validated(), $request->user());
+
+        return redirect()->route('staff.index')->with($jenis, $pesan);
+    }
+
+    // DELETE - Menghapus data Staff (akun login-nya dinonaktifkan, tidak dihapus)
+    public function destroy(Request $request, Staff $staff): RedirectResponse
+    {
+        [$jenis, $pesan] = $this->accounts->delete($staff, $request->user());
+
+        return redirect()->route('staff.index')->with($jenis, $pesan);
+    }
+
+    // Kirim ulang link aktivasi untuk akun staf yang belum aktif
+    public function resendActivation(Staff $staff): RedirectResponse
+    {
+        [$jenis, $pesan] = $this->accounts->resendActivation($staff);
+
+        return redirect()->route('staff.index')->with($jenis, $pesan);
+    }
+
+    // Aktifkan atau nonaktifkan akun login staf
+    public function updateStatus(Request $request, Staff $staff): RedirectResponse
+    {
+        $request->validate([
+            'status' => ['required', Rule::in([AccountStatus::Active->value, AccountStatus::Inactive->value])],
+        ], [
+            'status.required' => 'Status akun wajib dipilih.',
+            'status.in' => 'Status akun tidak dikenal.',
         ]);
 
-        Staff::create($validated);
+        [$jenis, $pesan] = $this->accounts->setStatus($staff, AccountStatus::from($request->input('status')), $request->user());
 
-        return redirect()
-            ->route('staff.index')
-            ->with('success', 'Data staff berhasil ditambahkan.');
-    }
-
-    // UPDATE - Memperbarui data Staff di MySQL
-    public function update(Request $request, Staff $staff)
-    {
-        $validated = $request->validate([
-            'staff_id' => [
-                'required',
-                'string',
-                'max:20',
-                Rule::unique('staff', 'staff_id')->ignore($staff->id),
-            ],
-            'name' => 'required|string|max:100',
-            'position' => 'required|string|max:100',
-            'contact' => 'required|string|max:30',
-            'start_date' => 'required|date',
-        ]);
-
-        $staff->update($validated);
-
-        return redirect()
-            ->route('staff.index')
-            ->with('success', 'Data staff berhasil diperbarui.');
-    }
-
-    // DELETE - Menghapus data Staff dari MySQL
-    public function destroy(Staff $staff)
-    {
-        $staff->delete();
-
-        return redirect()
-            ->route('staff.index')
-            ->with('success', 'Data staff berhasil dihapus.');
+        return redirect()->route('staff.index')->with($jenis, $pesan);
     }
 
     // READ - Menampilkan jadwal Staff dari MySQL
@@ -102,7 +136,7 @@ class StaffController extends Controller
                     'start_time' => substr($schedule->start_time, 0, 5),
                     'end_time' => substr($schedule->end_time, 0, 5),
                     'time' => substr($schedule->start_time, 0, 5)
-                        . ' - ' .
+                        .' - '.
                         substr($schedule->end_time, 0, 5),
                     'shift' => $schedule->shift,
                 ];
@@ -141,7 +175,7 @@ class StaffController extends Controller
             ->route('staff.schedule')
             ->with('success', 'Jadwal staff berhasil ditambahkan.');
     }
-    
+
     // UPDATE - Memperbarui jadwal Staff di MySQL
     public function updateSchedule(Request $request, StaffSchedule $staffSchedule)
     {
@@ -190,5 +224,4 @@ class StaffController extends Controller
             ->route('staff.schedule')
             ->with('success', 'Jadwal staff berhasil dihapus.');
     }
-
 }

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Staff Schedule')
+@section('title', 'Jadwal Karyawan')
 
 @section('content')
 
@@ -8,11 +8,11 @@
 
     <!-- PAGE TITLE -->
     <h2 class="text-2xl font-bold mb-2">
-        Staff Schedule
+        Jadwal Karyawan
     </h2>
 
     <p class="text-gray-500 mb-6">
-        Manage restaurant staff working schedules.
+        Kelola jadwal kerja karyawan restoran.
     </p>
 
     <!-- NAVIGATION -->
@@ -20,12 +20,12 @@
 
         <a href="{{ route('staff.index') }}"
            class="px-5 py-3 bg-white border border-gray-200 rounded-lg text-gray-600">
-            Staff Data
+            Data Karyawan
         </a>
 
         <a href="{{ route('staff.schedule') }}"
            class="px-5 py-3 bg-[#27AE60] text-white rounded-lg font-semibold">
-            Staff Schedule
+            Jadwal Karyawan
         </a>
 
     </div>
@@ -41,7 +41,7 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
 
         <p class="text-gray-500">
-            Total Staff Schedules
+            Total Jadwal Karyawan
         </p>
 
         <h3 class="text-3xl font-bold text-[#27AE60]">
@@ -68,7 +68,7 @@
 
     @if($staffMembers->isEmpty())
         <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 p-4 rounded-lg mb-5">
-            Belum ada data karyawan. Tambahkan Staff terlebih dahulu melalui halaman Staff Data.
+            Belum ada data karyawan. Tambahkan karyawan terlebih dahulu melalui halaman Data Karyawan.
         </div>
     @endif
 
@@ -81,7 +81,7 @@
 
                 <thead class="bg-[#27AE60] text-white">
                     <tr>
-                        <th class="p-4">Staff ID</th>
+                        <th class="p-4">ID Karyawan</th>
                         <th class="p-4">Name</th>
                         <th class="p-4">Position</th>
                         <th class="p-4">Day</th>
@@ -139,7 +139,7 @@
                                     <form
                                         action="{{ route('staff.schedule.destroy', $schedule['db_id']) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Apakah kamu yakin ingin menghapus jadwal staff ini?')"
+                                        onsubmit="return confirm('Apakah kamu yakin ingin menghapus jadwal karyawan ini?')"
                                     >
                                         @csrf
                                         @method('DELETE')
@@ -199,7 +199,7 @@
         <div class="flex justify-between items-center mb-6">
 
             <h2 class="text-xl font-bold">
-                Add Jadwal Staff
+                Tambah Jadwal Karyawan
             </h2>
 
             <button
@@ -238,7 +238,7 @@
             <div>
 
                 <label class="block text-sm font-medium mb-2">
-                    Staff Name
+                    Nama Karyawan
                 </label>
 
                 <select
@@ -246,7 +246,7 @@
                     required
                     class="w-full border border-gray-300 rounded-lg p-3"
                 >
-                    <option value="">Select Staff</option>
+                    <option value="">Pilih karyawan</option>
 
                     @foreach($staffMembers as $member)
 
@@ -445,7 +445,7 @@
             <div class="flex justify-between items-center mb-6">
 
                 <h2 class="text-xl font-bold">
-                    Edit Jadwal Staff
+                    Edit Jadwal Karyawan
                 </h2>
 
                 <button
@@ -486,7 +486,7 @@
                 <div>
 
                     <label class="block text-sm font-medium mb-2">
-                        Staff Name
+                        Nama Karyawan
                     </label>
 
                     <select
@@ -494,7 +494,7 @@
                         required
                         class="w-full border border-gray-300 rounded-lg p-3"
                     >
-                        <option value="">Select Staff</option>
+                        <option value="">Pilih karyawan</option>
 
                         @foreach($staffMembers as $member)
 

@@ -14,7 +14,7 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 /**
- * Aktivasi akun yang dibuat Manajer di Kelola Pengguna.
+ * Aktivasi akun yang dibuat Manajer di Data Karyawan.
  * Pegawai membuka tautan dari email "Aktivasi Akun RESPER", lalu membuat password sendiri.
  * Setelah berhasil, email_verified_at diisi (akun aktif) dan token dihapus sehingga tautan tidak bisa dipakai lagi.
  */

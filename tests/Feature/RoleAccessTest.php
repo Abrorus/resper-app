@@ -47,7 +47,6 @@ class RoleAccessTest extends TestCase
         $this->get(route('inventory.index'))->assertForbidden();
         $this->get(route('order.pesanan'))->assertForbidden();
         $this->get(route('finance.report'))->assertForbidden();
-        $this->get(route('akun.role.index'))->assertForbidden();
     }
 
     public function test_kasir_bisa_membuka_pemesanan_tetapi_tidak_inventaris(): void
@@ -58,14 +57,6 @@ class RoleAccessTest extends TestCase
         $this->get(route('order.delivery'))->assertOk();
         $this->get(route('inventory.index'))->assertForbidden();
         $this->get(route('finance.report'))->assertForbidden();
-    }
-
-    public function test_manajer_bisa_membuka_halaman_kelola_role(): void
-    {
-        $this->actingAs(User::factory()->manager()->create())
-            ->get(route('akun.role.index'))
-            ->assertOk()
-            ->assertSee('Kelola Role Pengguna');
     }
 
     public function test_manajer_tidak_bisa_mengakses_pemesanan_tetapi_tetap_bisa_modul_lain(): void
@@ -131,49 +122,6 @@ class RoleAccessTest extends TestCase
             ->assertDontSee('Pemesanan')
             ->assertDontSee('href="'.route('order.menu.index').'"', false)
             ->assertDontSee('href="'.route('order.pesanan').'"', false);
-    }
-
-    public function test_manajer_bisa_mengubah_role_kasir_menjadi_staff(): void
-    {
-        $manager = User::factory()->manager()->create();
-        $cashier = User::factory()->cashier()->create();
-
-        $this->actingAs($manager)
-            ->patch(route('akun.role.update', $cashier), [
-                'role' => 'staff',
-                'account_status' => 'active',
-            ])
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame(UserRole::Staff, $cashier->fresh()->role);
-    }
-
-    public function test_manajer_tidak_bisa_mengubah_role_sendiri(): void
-    {
-        $manager = User::factory()->manager()->create();
-
-        $this->actingAs($manager)
-            ->patch(route('akun.role.update', $manager), [
-                'role' => 'staff',
-                'account_status' => 'active',
-            ])
-            ->assertSessionHasErrors('role');
-
-        $this->assertSame(UserRole::Manager, $manager->fresh()->role);
-    }
-
-    public function test_memulihkan_akun_terblokir_mereset_percobaan_gagal(): void
-    {
-        $manager = User::factory()->manager()->create();
-        $blocked = User::factory()->blocked()->create(['failed_login_attempts' => 5]);
-
-        $this->actingAs($manager)->patch(route('akun.role.update', $blocked), [
-            'role' => 'staff',
-            'account_status' => 'active',
-        ]);
-
-        $this->assertSame(AccountStatus::Active, $blocked->fresh()->account_status);
-        $this->assertSame(0, $blocked->fresh()->failed_login_attempts);
     }
 
     public function test_lima_kali_salah_password_memblokir_akun(): void

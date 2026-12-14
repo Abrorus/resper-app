@@ -14,7 +14,8 @@ use Illuminate\View\View;
 /**
  * Profil akun milik pengguna yang sedang login (menu Akun / Profil), untuk semua role.
  * Pengguna hanya bisa mengubah nama, email, telepon, dan password-nya sendiri.
- * Role dan status akun tetap dikelola Manajer lewat Kelola Pengguna / Kelola Role.
+ * Role dan status akun tetap dikelola Manajer lewat Data Karyawan.
+ * Nama dan telepon ikut disalin ke data staf yang terhubung (staff.name dan staff.contact).
  */
 class ProfileController extends Controller
 {
@@ -39,7 +40,10 @@ class ProfileController extends Controller
             return redirect()->route('akun.index')->with('info', 'Tidak ada perubahan pada profil.');
         }
 
-        $user->save();
+        DB::transaction(function () use ($user) {
+            $user->save();
+            $user->staff?->update(['name' => $user->name, 'contact' => $user->phone]);
+        });
 
         // Token reset/aktivasi yang terikat ke email lama tidak dipakai lagi
         if ($user->wasChanged('email')) {

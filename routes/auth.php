@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
-use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -21,7 +21,7 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:6,1')->name('password.update');
 });
 
-// Aktivasi akun: tautan dikirim ke email saat Manajer membuat akun di Kelola Pengguna.
+// Aktivasi akun: tautan dikirim ke email saat Manajer menambah karyawan di Data Karyawan.
 // Registrasi publik dihapus, semua akun dibuat oleh Manajer.
 // Sengaja tidak memakai middleware guest: kalau browser masih login sebagai akun lain (misalnya Manajer
 // yang baru membuat akun), halaman menjelaskannya dan meminta keluar dulu, bukan diam-diam membuka dashboard.

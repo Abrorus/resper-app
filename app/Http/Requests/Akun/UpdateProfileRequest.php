@@ -23,7 +23,8 @@ class UpdateProfileRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user())],
-            'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9]{8,15}$/'],
+            // Wajib kalau akun terhubung ke data staf, karena disalin ke staff.contact yang tidak boleh kosong
+            'phone' => [Rule::requiredIf(fn () => $this->user()->staff()->exists()), 'nullable', 'string', 'max:20', 'regex:/^\+?[0-9]{8,15}$/'],
             // Email dipakai untuk login dan Lupa Password, jadi menggantinya wajib dikonfirmasi dengan password
             'current_password' => [
                 Rule::requiredIf(fn () => $this->emailChanged()),
@@ -37,6 +38,7 @@ class UpdateProfileRequest extends FormRequest
     public function messages(): array
     {
         return UserRequestMessages::MESSAGES + [
+            'phone.required' => 'Nomor telepon wajib diisi karena dipakai sebagai kontak di data karyawan.',
             'current_password.required' => 'Masukkan password saat ini untuk mengganti email.',
             'current_password.current_password' => 'Password saat ini salah.',
         ];

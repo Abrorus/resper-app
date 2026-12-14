@@ -7,7 +7,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Email berisi tautan aktivasi akun yang dibuat Manajer di Kelola Pengguna.
+ * Email berisi tautan aktivasi akun yang dibuat Manajer di Data Karyawan.
  * Pegawai membuka tautan ini untuk mengatur password pertamanya.
  * Dikirim langsung (tidak lewat antrean) supaya tidak perlu menjalankan queue worker.
  */
