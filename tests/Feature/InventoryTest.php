@@ -20,7 +20,7 @@ class InventoryTest extends TestCase
     private function payload(array $override = []): array
     {
         return array_merge([
-            'name' => 'Beras',
+            'name' => 'Nasi',
             'code' => '502623313',
             'total' => 512,
             'date' => '2026-01-03',
@@ -33,7 +33,7 @@ class InventoryTest extends TestCase
     {
         Inventory::create($this->payload());
 
-        $this->get(route('inventory.index'))->assertOk()->assertSee('Beras')->assertSee('502623313');
+        $this->get(route('inventory.index'))->assertOk()->assertSee('Nasi')->assertSee('502623313');
     }
 
     public function test_show_returns_current_data_as_json(): void
