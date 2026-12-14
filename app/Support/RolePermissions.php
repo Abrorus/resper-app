@@ -21,8 +21,9 @@ final class RolePermissions
         'lihat-jadwal' => [UserRole::Manager, UserRole::Staff, UserRole::Cashier], // staff.schedule
         'kelola-jadwal' => [UserRole::Manager],                     // tombol Add Schedule
 
-        // Modul Pemesanan (Kasir sebagai pelaksana harian, Manajer sebagai otoritas tertinggi & pemantau operasional)
-        'kelola-pesanan' => [UserRole::Manager, UserRole::Cashier], // order.*
+        // Modul Pemesanan dijalankan Kasir sesuai SRS. Manajer tidak ikut supaya pencatatan pesanan
+        // terpisah dari koreksi transaksi (koreksi-transaksi).
+        'kelola-pesanan' => [UserRole::Cashier],                    // order.pesanan, order.delivery, order.store/process/simulate/destroy
         'kelola-menu' => [UserRole::Manager],                       // order.menu.* (hanya Manajer yang boleh tambah/ubah/hapus menu & harga)
 
         // Modul Keuangan
