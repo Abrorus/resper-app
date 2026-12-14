@@ -6,8 +6,6 @@
          'ikon' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
          'sub' => [
              ['label' => 'Profil', 'route' => 'akun.index'],
-             ['label' => 'Kelola Pengguna', 'route' => 'akun.users.index', 'izin' => 'kelola-pengguna'],
-             ['label' => 'Kelola Role', 'route' => 'akun.role.index', 'izin' => 'kelola-role'],
          ]],
         // Izin per submenu: Kasir melihat Pesanan & Delivery Order, Manajer hanya Kelola Menu
         ['label' => 'Pemesanan', 'route' => 'order.pesanan', 'pola' => 'order.*',
@@ -19,11 +17,11 @@
          ]],
         ['label' => 'Inventaris', 'route' => 'inventory.index', 'pola' => 'inventory.*', 'izin' => 'kelola-inventaris',
          'ikon' => '<path d="M12 3 3 7.5l9 4.5 9-4.5Z"/><path d="M3 7.5V17l9 4.5 9-4.5V7.5M12 12v9.5"/>'],
-        ['label' => 'Staff', 'route' => 'staff.index', 'pola' => 'staff.*',
+        ['label' => 'Karyawan', 'route' => 'staff.index', 'pola' => 'staff.*',
          'ikon' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
          'sub' => [
-             ['label' => 'Data Staff', 'route' => 'staff.index', 'izin' => 'kelola-staf'],
-             ['label' => 'Jadwal Staff', 'route' => 'staff.schedule', 'izin' => 'lihat-jadwal'],
+             ['label' => 'Data Karyawan', 'route' => 'staff.index', 'izin' => 'kelola-staf'],
+             ['label' => 'Jadwal Karyawan', 'route' => 'staff.schedule', 'izin' => 'lihat-jadwal'],
          ]],
         ['label' => 'Keuangan', 'route' => 'finance.report', 'pola' => 'finance.*',
          'ikon' => '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',

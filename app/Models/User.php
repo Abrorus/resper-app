@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Password;
@@ -49,6 +50,12 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'account_status' => AccountStatus::class,
         ];
+    }
+
+    /** Data staf yang terhubung ke akun ini (lewat staff.user_id), null kalau tidak ada. */
+    public function staff(): HasOne
+    {
+        return $this->hasOne(Staff::class);
     }
 
     public function hasRole(UserRole ...$roles): bool

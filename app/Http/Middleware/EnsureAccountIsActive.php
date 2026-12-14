@@ -14,12 +14,14 @@ class EnsureAccountIsActive
         $user = $request->user();
 
         if ($user && ! $user->isActive()) {
+            $pesan = $user->account_status->loginMessage();
+
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->withErrors(['email' => 'Akun Anda diblokir sementara. Hubungi manajer.']);
+                ->withErrors(['email' => $pesan]);
         }
 
         return $next($request);

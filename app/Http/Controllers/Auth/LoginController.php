@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
-    private const PESAN_DIBLOKIR = 'Akun Anda diblokir sementara. Hubungi manajer.';
     private const PESAN_BELUM_AKTIF = 'Akun belum diaktifkan, cek email aktivasi atau hubungi Manajer.';
 
     public function create()
@@ -27,9 +26,9 @@ class LoginController extends Controller
 
         $user = User::where('email', $credentials['email'])->first();
 
-        // Akun terblokir tidak boleh login walaupun password-nya benar
+        // Akun terblokir atau nonaktif tidak boleh login walaupun password-nya benar
         if ($user && ! $user->isActive()) {
-            return back()->withErrors(['email' => self::PESAN_DIBLOKIR])->onlyInput('email');
+            return back()->withErrors(['email' => $user->account_status->loginMessage()])->onlyInput('email');
         }
 
         // Akun buatan Manajer yang belum diaktifkan lewat email. Password-nya acak dan tidak diketahui siapa pun,
@@ -46,7 +45,7 @@ class LoginController extends Controller
                     $user->account_status = AccountStatus::Blocked;
                     $user->save();
 
-                    return back()->withErrors(['email' => self::PESAN_DIBLOKIR])->onlyInput('email');
+                    return back()->withErrors(['email' => AccountStatus::Blocked->loginMessage()])->onlyInput('email');
                 }
             }
 

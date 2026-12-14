@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call([
+            StaffSeeder::class,
             InventorySeeder::class,
             MenuSeeder::class,
             FinanceSeeder::class,
