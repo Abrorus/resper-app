@@ -10,7 +10,7 @@
 
     <div class="mb-6">
         <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Transaksi Penjualan</h1>
-        <p class="mt-1.5 text-[#5a6b66]">Pilih Order yang sudah dibayar pelanggan, lalu catat metode pembayarannya. Penjualan hari ini <b class="font-semibold text-[#12795a]">{{ $rp($totalHariIni) }}</b>.</p>
+        <p class="mt-1.5 text-[#5a6b66]">Pilih Order, lalu catat metode dan nominal pembayarannya. Order yang belum diproses langsung diteruskan ke dapur setelah pembayaran dicatat. Penjualan hari ini <b class="font-semibold text-[#12795a]">{{ $rp($totalHariIni) }}</b>.</p>
     </div>
 
     @include('keuangan._flash')
@@ -38,6 +38,7 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <b class="font-['Bricolage_Grotesque',sans-serif] text-[1.15rem] font-bold">#{{ $order->order_number }}</b>
+                                <span class="ml-1.5 inline-block rounded-full px-2 py-0.5 align-middle text-[0.75rem] font-semibold {{ $order->status === 'processed' ? 'bg-[#e3f1ea] text-[#12795a]' : 'bg-[#fdf1dc] text-[#8a5a00]' }}">{{ $order->status === 'processed' ? 'Sudah di dapur' : 'Belum diproses' }}</span>
                                 <small class="block text-[0.85rem] text-[#5a6b66]">
                                     {{ $order->customer_name ?? 'Pelanggan' }}{{ $order->table_number ? ', meja ' . $order->table_number : '' }}{{ $order->platform ? ', ' . $order->platform : '' }}, {{ $order->created_at?->format('H.i') }} WIB
                                 </small>

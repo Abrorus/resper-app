@@ -163,7 +163,7 @@ class IsiDataDemoKeuangan extends Command
     private function adaOrderBelumTercatat(): bool
     {
         return Order::query()
-            ->where('status', '!=', 'cancelled')
+            ->whereIn('status', ['pending', 'processed'])
             ->whereNotIn('id', SalesTransaction::query()->select('order_id'))
             ->exists();
     }

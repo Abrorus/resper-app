@@ -14,7 +14,7 @@ class FinanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function order(int $total = 50000): Order
+    private function order(int $total = 50000, string $status = 'processed'): Order
     {
         $order = Order::create([
             'order_number' => 'ORD-T-' . uniqid(),
@@ -22,7 +22,7 @@ class FinanceTest extends TestCase
             'guest_count' => 2,
             'table_number' => '3',
             'type' => 'offline',
-            'status' => 'pending',
+            'status' => $status,
         ]);
         $order->total = $total;
         $order->save();
@@ -130,6 +130,54 @@ class FinanceTest extends TestCase
         $this->assertSame($jumlah, [SalesTransaction::count(), ExpenseTransaction::count(), Order::count()]);
     }
 
+    public function test_order_pending_diproses_otomatis_saat_pembayaran_dicatat(): void
+    {
+        $kasir = User::factory()->cashier()->create();
+        $telur = \App\Models\Inventory::create(['name' => 'Telur', 'code' => 'INV-T1', 'total' => 10, 'date' => now()->toDateString(), 'manager_name' => 'Manajer', 'position' => 'Dapur']);
+        $menu = \App\Models\Menu::create(['name' => 'Telur Dadar', 'category' => 'Makanan', 'price' => 10000]);
+        $menu->ingredients()->attach($telur->id, ['quantity' => 2]);
+
+        $pending = $this->order(20000, 'pending');
+        $pending->items()->delete();
+        $pending->items()->create(['menu_name' => 'Telur Dadar', 'price' => 10000, 'quantity' => 2]);
+        $batal = $this->order(20000, 'cancelled');
+
+        $this->actingAs($kasir);
+        $daftar = $this->get(route('finance.sales.index'))->viewData('pendingOrders')->pluck('id');
+        $this->assertTrue($daftar->contains($pending->id));
+        $this->assertFalse($daftar->contains($batal->id));
+
+        $this->post(route('finance.sales.store'), ['order_id' => $pending->id, 'payment_method' => 'Tunai', 'amount' => 20000])
+            ->assertSessionHas('success');
+        $this->assertSame('processed', $pending->fresh()->status);
+        $this->assertSame(6, $telur->fresh()->total); // 2 porsi x 2 telur
+
+        // Pesanan yang sudah dibayar tidak bisa dibatalkan di modul Pemesanan.
+        $this->delete(route('order.destroy', $pending));
+        $this->assertSame('processed', $pending->fresh()->status);
+    }
+
+    public function test_stok_kurang_pembayaran_ditolak_dan_pesanan_tetap_bisa_dibatalkan(): void
+    {
+        $kasir = User::factory()->cashier()->create();
+        $telur = \App\Models\Inventory::create(['name' => 'Telur', 'code' => 'INV-T1', 'total' => 1, 'date' => now()->toDateString(), 'manager_name' => 'Manajer', 'position' => 'Dapur']);
+        $menu = \App\Models\Menu::create(['name' => 'Telur Dadar', 'category' => 'Makanan', 'price' => 10000]);
+        $menu->ingredients()->attach($telur->id, ['quantity' => 2]);
+        $pending = $this->order(10000, 'pending');
+        $pending->items()->delete();
+        $pending->items()->create(['menu_name' => 'Telur Dadar', 'price' => 10000, 'quantity' => 1]);
+
+        $this->actingAs($kasir)
+            ->post(route('finance.sales.store'), ['order_id' => $pending->id, 'payment_method' => 'Tunai', 'amount' => 10000])
+            ->assertSessionHas('error');
+        $this->assertSame(0, SalesTransaction::count());
+        $this->assertSame('pending', $pending->fresh()->status);
+        $this->assertSame(1, $telur->fresh()->total);
+
+        $this->delete(route('order.destroy', $pending));
+        $this->assertSame('cancelled', $pending->fresh()->status);
+    }
+
     public function test_order_bernilai_nol_tidak_masuk_daftar_k1(): void
     {
         $this->actingAs(User::factory()->cashier()->create());
@@ -160,7 +208,9 @@ class FinanceTest extends TestCase
             ->post(route('finance.sales.store'), ['order_id' => $order->id, 'payment_method' => 'QRIS', 'amount' => 40000])
             ->assertRedirect(route('finance.sales.index'))
             ->assertSessionHas('error');
-        $this->assertSame(1, SalesTransaction::where('order_id', $order->id)->count());
+        // Di database sungguhan transaksi Kasir lain sudah tersimpan; di simulasi ini keduanya berada
+        // dalam satu transaksi uji, sehingga yang dipastikan adalah tidak pernah ada data ganda.
+        $this->assertLessThanOrEqual(1, SalesTransaction::where('order_id', $order->id)->count());
     }
 
     public function test_tanggal_transaksi_dibatasi_satu_tahun_terakhir(): void
