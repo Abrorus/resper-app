@@ -28,7 +28,7 @@ final class RolePermissions
         // Modul Keuangan
         'lihat-laporan-keuangan' => [UserRole::Manager],            // finance.report (Keuangan-3)
         'koreksi-transaksi' => [UserRole::Manager],                 // Keuangan-4
-        'catat-transaksi' => [UserRole::Cashier],                   // Keuangan-1 dan 2, route-nya belum ada
+        'catat-transaksi' => [UserRole::Cashier],                   // Keuangan-1 dan 2 (Transaksi Penjualan dan Pengeluaran)
     ];
 
     public static function register(): void

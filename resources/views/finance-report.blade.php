@@ -21,9 +21,9 @@
                         <button type="button" data-preset="30" aria-pressed="false" class="cursor-pointer rounded-full px-3.5 py-1.5 text-[#5a6b66] aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-[#13211e] aria-pressed:shadow-sm">30 hari</button>
                     </div>
                     <div id="range" class="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#dce3e0] bg-white py-1 pl-3 pr-1.5 text-[#5a6b66] data-[invalid=true]:border-[#c2362f] data-[invalid=true]:ring-3 data-[invalid=true]:ring-[#f9e5e3]">
-                        <input type="date" id="tgl-mulai" aria-label="Tanggal mulai" max="{{ $hariIni }}" class="bg-transparent p-1 text-[#13211e] outline-none">
+                        <input type="date" id="tgl-mulai" aria-label="Tanggal mulai" min="{{ $batasAwal }}" max="{{ $hariIni }}" class="bg-transparent p-1 text-[#13211e] outline-none">
                         <span>sampai</span>
-                        <input type="date" id="tgl-akhir" aria-label="Tanggal akhir" max="{{ $hariIni }}" class="bg-transparent p-1 text-[#13211e] outline-none">
+                        <input type="date" id="tgl-akhir" aria-label="Tanggal akhir" min="{{ $batasAwal }}" max="{{ $hariIni }}" class="bg-transparent p-1 text-[#13211e] outline-none">
                     </div>
                     <button type="submit" class="cursor-pointer rounded-lg bg-[#0b3d31] px-4.5 py-2.5 font-semibold text-white hover:bg-[#12503f]">Terapkan Filter</button>
                     <button type="button" id="btn-reset" class="cursor-pointer rounded-lg border border-[#dce3e0] bg-white px-3.5 py-2 hover:border-[#13211e]">Batalkan Filter</button>
@@ -36,7 +36,7 @@
         <section class="mb-5 grid overflow-hidden rounded-2xl border border-[#dce3e0] bg-white lg:grid-cols-[1.35fr_1fr]" aria-label="Ringkasan periode">
             <div class="relative px-5 py-6 md:px-9 md:py-8 lg:after:absolute lg:after:inset-y-8 lg:after:right-0 lg:after:w-px lg:after:bg-[#dce3e0]">
                 <p id="hero-label" class="text-[#5a6b66]">Selisih bersih</p>
-                <p id="hero-value" class="mb-3.5 mt-1.5 font-['Bricolage_Grotesque',sans-serif] text-[clamp(2.8rem,6vw,5.4rem)] font-extrabold leading-[.95] tracking-[-0.035em] tabular-nums text-[#0b3d31] wrap-anywhere data-[minus=true]:text-[#c2362f]"></p>
+                <p id="hero-value" class="mb-3.5 mt-1.5 font-['Bricolage_Grotesque',sans-serif] text-[clamp(2.8rem,6vw,5.4rem)] font-extrabold leading-[.95] tracking-[-0.035em] tabular-nums whitespace-nowrap text-[#0b3d31] data-[minus=true]:text-[#c2362f]"></p>
                 <p id="hero-compare" class="flex flex-wrap items-center gap-2.5 text-[#5a6b66]"></p>
                 <div id="split" role="img" class="mt-6">
                     <div class="flex h-3 gap-[3px] rounded-full bg-[#f1f4f2]">
@@ -47,22 +47,22 @@
                 </div>
             </div>
             <div class="grid border-t border-[#dce3e0] lg:grid-rows-3 lg:border-t-0">
-                <div class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-[#dce3e0] px-5 py-4 md:px-8">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] [overflow-wrap:anywhere] items-center gap-x-4 gap-y-1 border-b border-[#dce3e0] px-5 py-4 md:px-8">
                     <span class="flex items-center gap-2 text-[#5a6b66]"><i class="inline-block h-2.5 w-2.5 rounded-[3px] bg-[#12795a]"></i>Pemasukan</span>
                     <span id="m-masuk-delta" class="col-start-2 row-span-2 row-start-2"></span>
-                    <span id="m-masuk" class="col-start-1 font-['Bricolage_Grotesque',sans-serif] text-[1.6rem] font-bold tabular-nums"></span>
+                    <span id="m-masuk" class="col-start-1 whitespace-nowrap font-['Bricolage_Grotesque',sans-serif] text-[clamp(1.15rem,5.2vw,1.6rem)] font-bold tabular-nums"></span>
                     <span id="m-masuk-lalu" class="col-start-1 text-[0.85rem] text-[#5a6b66]"></span>
                 </div>
-                <div class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-[#dce3e0] px-5 py-4 md:px-8">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] [overflow-wrap:anywhere] items-center gap-x-4 gap-y-1 border-b border-[#dce3e0] px-5 py-4 md:px-8">
                     <span class="flex items-center gap-2 text-[#5a6b66]"><i class="inline-block h-2.5 w-2.5 rounded-[3px] bg-[#c2362f]"></i>Pengeluaran</span>
                     <span id="m-keluar-delta" class="col-start-2 row-span-2 row-start-2"></span>
-                    <span id="m-keluar" class="col-start-1 font-['Bricolage_Grotesque',sans-serif] text-[1.6rem] font-bold tabular-nums"></span>
+                    <span id="m-keluar" class="col-start-1 whitespace-nowrap font-['Bricolage_Grotesque',sans-serif] text-[clamp(1.15rem,5.2vw,1.6rem)] font-bold tabular-nums"></span>
                     <span id="m-keluar-lalu" class="col-start-1 text-[0.85rem] text-[#5a6b66]"></span>
                 </div>
-                <div class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-4 md:px-8">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] [overflow-wrap:anywhere] items-center gap-x-4 gap-y-1 px-5 py-4 md:px-8">
                     <span class="flex items-center gap-2 text-[#5a6b66]"><i class="inline-block h-2.5 w-2.5 rounded-[3px] bg-[#e6a417]"></i>Margin bersih</span>
                     <span id="m-margin-delta" class="col-start-2 row-span-2 row-start-2"></span>
-                    <span id="m-margin" class="col-start-1 font-['Bricolage_Grotesque',sans-serif] text-[1.6rem] font-bold tabular-nums"></span>
+                    <span id="m-margin" class="col-start-1 whitespace-nowrap font-['Bricolage_Grotesque',sans-serif] text-[clamp(1.15rem,5.2vw,1.6rem)] font-bold tabular-nums"></span>
                     <span id="m-margin-lalu" class="col-start-1 text-[0.85rem] text-[#5a6b66]"></span>
                 </div>
             </div>
@@ -141,7 +141,7 @@
                     @if ($loop->first)<ul class="mt-3 flex flex-col gap-2.5">@endif
                     <li class="rounded-lg bg-[#f1f4f2] px-3.5 py-2.5">
                         <b>{{ $log->transaction_type }} {{ $log->label }}</b>
-                        <small class="block text-[#5a6b66]">{{ $log->action === 'hapus' ? 'Dihapus' : 'Dikoreksi' }} {{ $log->created_at->translatedFormat('d M Y, H.i') }} oleh {{ $log->user?->name ?? 'Pengguna' }}</small>
+                        <small class="block text-[#5a6b66]">{{ $log->action === 'hapus' ? 'Dihapus' : 'Dikoreksi' }} {{ $log->created_at->locale('id')->translatedFormat('d M Y, H.i') }} oleh {{ $log->user?->name ?? 'Pengguna' }}</small>
                         @foreach ($log->changes() as $perubahan)<div>{{ $perubahan }}</div>@endforeach
                     </li>
                     @if ($loop->last)</ul>@endif
@@ -173,6 +173,7 @@
 (function () {
     const data = @json($transaksi);
     const HARI_INI = @json($hariIni);
+    const BATAS_AWAL = @json($batasAwal);
     const PER_HALAMAN = 8;
     const NS = 'http://www.w3.org/2000/svg';
     const W = { up: '#12795a', down: '#c2362f', chrome: '#0b3d31', line: '#dce3e0', muted: '#5a6b66', kunyit: '#e6a417', ink: '#13211e' };
@@ -185,7 +186,7 @@
         bad: 'bg-[#f9e5e3] text-[#c2362f]',
         flat: 'bg-[#f1f4f2] text-[#5a6b66]',
         kosong: 'grid min-h-[220px] place-items-center rounded-lg border border-dashed border-[#dce3e0] p-6 text-center text-[#5a6b66]',
-        baris: 'grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 transition-colors duration-1000 hover:bg-[#f8faf9] md:table-row md:py-0',
+        baris: 'grid grid-cols-[minmax(0,1fr)_auto] [overflow-wrap:anywhere] items-center gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 transition-colors duration-1000 hover:bg-[#f8faf9] md:table-row md:py-0',
         sorot: 'bg-[#fbf1d9]',
         selWaktu: 'col-start-1 row-start-2 text-[0.85rem] text-[#5a6b66] tabular-nums md:table-cell md:border-b md:border-[#dce3e0] md:p-3 md:text-[15px] md:text-[#13211e]',
         selKet: 'col-start-1 row-start-1 md:table-cell md:border-b md:border-[#dce3e0] md:p-3',
@@ -262,10 +263,13 @@
     // ---------- Ringkasan ----------
     function gambarRingkasan(kini, lalu, panjang) {
         $('#sub-judul').textContent = 'Kondisi kas restoran pada ' + labelPeriode(state.mulai, state.akhir) + '.';
-        $('#hero-label').textContent = kini.selisih >= 0 ? 'Selisih bersih (surplus)' : 'Selisih bersih (defisit)';
+        $('#hero-label').textContent = kini.selisih > 0 ? 'Selisih bersih (surplus)' : kini.selisih < 0 ? 'Selisih bersih (defisit)' : 'Selisih bersih';
         const hv = $('#hero-value');
         hv.innerHTML = '<small class="mr-[0.2em] align-[0.9em] text-[0.36em] font-semibold tracking-normal text-[#5a6b66]">' + (kini.selisih < 0 ? '-Rp' : 'Rp') + '</small>' + Math.abs(kini.selisih).toLocaleString('id-ID');
         hv.dataset.minus = String(kini.selisih < 0);
+        // Angka panjang (di atas 9 karakter, misalnya miliaran) diperkecil agar tetap satu baris.
+        const panjangAngka = Math.abs(kini.selisih).toLocaleString('id-ID').length;
+        hv.style.fontSize = panjangAngka > 9 ? 'calc(clamp(2.8rem, 6vw, 5.4rem) * ' + (9 / panjangAngka).toFixed(2) + ')' : '';
 
         const pembanding = panjang === 1 ? 'hari sebelumnya' : panjang + ' hari sebelumnya';
         $('#hero-compare').innerHTML = lalu.rows.length
@@ -288,14 +292,16 @@
         $('#m-keluar-lalu').textContent = 'Sebelumnya ' + rp(lalu.keluar);
         $('#m-keluar-delta').innerHTML = deltaHtml(kini.keluar, lalu.keluar, false);
 
-        const margin = kini.masuk ? Math.round(kini.selisih / kini.masuk * 100) : null;
-        const marginLalu = lalu.masuk ? Math.round(lalu.selisih / lalu.masuk * 100) : null;
-        $('#m-margin').textContent = margin === null ? 'Belum ada' : margin + '%';
-        $('#m-margin-lalu').textContent = 'Sebelumnya ' + (marginLalu === null ? 'belum ada' : marginLalu + '%');
+        const satuDesimal = n => Math.round(n * 10) / 10;
+        const persen = n => n.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+        const margin = kini.masuk ? satuDesimal(kini.selisih / kini.masuk * 100) : null;
+        const marginLalu = lalu.masuk ? satuDesimal(lalu.selisih / lalu.masuk * 100) : null;
+        $('#m-margin').textContent = margin === null ? 'Belum ada' : persen(margin);
+        $('#m-margin-lalu').textContent = 'Sebelumnya ' + (marginLalu === null ? 'belum ada' : persen(marginLalu));
         if (margin === null || marginLalu === null) $('#m-margin-delta').innerHTML = chip('flat', 'Tanpa pembanding');
         else {
-            const d = margin - marginLalu;
-            $('#m-margin-delta').innerHTML = d === 0 ? chip('flat', 'Tetap') : chip(d > 0 ? 'good' : 'bad', (d > 0 ? '+' : '') + d + ' poin');
+            const d = satuDesimal(margin - marginLalu);
+            $('#m-margin-delta').innerHTML = d === 0 ? chip('flat', 'Tetap') : chip(d > 0 ? 'good' : 'bad', (d > 0 ? '+' : '') + d.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' poin');
         }
     }
 
@@ -369,7 +375,7 @@
                 titik.push({ label: String(+d.slice(8, 10)), tip: tglPanjang(d), nilai: acc });
             }
         } else {
-            $('#sub-berjalan').textContent = 'Akumulasi pemasukan dikurangi pengeluaran per transaksi hari ini.';
+            $('#sub-berjalan').textContent = 'Akumulasi pemasukan dikurangi pengeluaran per transaksi ' + (state.mulai === HARI_INI ? 'hari ini.' : 'pada ' + tglPanjang(state.mulai) + '.');
             titik.push({ label: 'Buka', tip: 'Awal hari', nilai: 0 });
             kini.rows.slice().sort((a, b) => a.jam.localeCompare(b.jam)).forEach(t => {
                 acc += t.jenis === 'Penjualan' ? t.nominal : -t.nominal;
@@ -406,7 +412,8 @@
                 svg.appendChild(el('circle', { cx: pts[i][0], cy: pts[i][1], r: akhir ? 6 : 3.5, fill: akhir ? W.kunyit : '#fff', stroke: akhir ? '#fff' : W.up, 'stroke-width': akhir ? 3 : 2 }));
             }
             svg.appendChild(el('circle', { cx: pts[i][0], cy: pts[i][1], r: 10, fill: 'transparent', class: 'cursor-pointer', 'data-tip': t.tip + ': ' + rp(t.nilai) }));
-            if (i % jarakLabel === 0 || akhir) {
+            // Label tanggal berkala dilewati jika terlalu dekat dengan label terakhir, agar tidak bertumpuk (misalnya "1213").
+            if ((i % jarakLabel === 0 && titik.length - 1 - i >= Math.ceil(jarakLabel / 2)) || akhir) {
                 svg.appendChild(el('text', { x: pts[i][0], y: base + 22, 'text-anchor': 'middle', 'font-size': 11.5, fill: W.muted }, t.label));
             }
         });
@@ -505,6 +512,7 @@
         if (!m || !a) return tampilkanErrorFilter('Isi tanggal mulai dan tanggal akhir terlebih dahulu.');
         if (m > a) return tampilkanErrorFilter('Rentang tanggal tidak valid. Tanggal mulai harus sebelum atau sama dengan tanggal akhir.');
         if (a > HARI_INI) return tampilkanErrorFilter('Rentang tanggal tidak valid. Tanggal akhir tidak boleh melewati ' + tglPanjang(HARI_INI) + '.');
+        if (m < BATAS_AWAL) return tampilkanErrorFilter('Laporan Keuangan mencakup data satu tahun terakhir. Pilih tanggal mulai sejak ' + tglPanjang(BATAS_AWAL) + '.');
         tampilkanErrorFilter('');
         state.mulai = m;
         state.akhir = a;
@@ -545,9 +553,11 @@
     $('#btn-csv').addEventListener('click', () => {
         const rows = barisTersaring(hitung(state.mulai, state.akhir));
         if (!rows.length) return;
+        // Teks yang diawali = + - @ diberi tanda kutip tunggal agar tidak dijalankan sebagai rumus oleh Excel.
+        const aman = v => /^[=+\-@\t\r]/.test(String(v)) ? "'" + v : v;
         const kutip = v => '"' + String(v).replace(/"/g, '""') + '"';
         const isi = [['Tanggal', 'Jam', 'Jenis', 'Keterangan', 'Metode atau kategori', 'Nominal']]
-            .concat(rows.map(t => [tglPendek(t.tanggal), t.jam, t.jenis, t.ket, t.sub, (t.jenis === 'Penjualan' ? 1 : -1) * t.nominal]))
+            .concat(rows.map(t => [tglPendek(t.tanggal), t.jam, t.jenis, aman(t.ket), aman(t.sub), (t.jenis === 'Penjualan' ? 1 : -1) * t.nominal]))
             .map(r => r.map(kutip).join(';')).join('\r\n');
         const blob = new Blob(['\ufeff' + isi], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');

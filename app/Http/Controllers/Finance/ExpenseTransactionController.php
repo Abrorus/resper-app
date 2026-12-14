@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Models\ExpenseTransaction;
 use App\Models\TransactionLog;
+use App\Support\PeriodeKeuangan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class ExpenseTransactionController extends Controller
     /** Create (simpan): Keuangan-2, Validasi Input Pengeluaran lalu Simpan Transaksi Pengeluaran. */
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->rules(), $this->messages());
+        $data = $request->validate($this->rules(PeriodeKeuangan::tanggalPalingAwal()), $this->messages());
 
         ExpenseTransaction::create($data + ['user_id' => $request->user()?->id]);
 
@@ -70,7 +71,9 @@ class ExpenseTransactionController extends Controller
     /** Update (simpan): Keuangan-4, koreksi transaksi dan catat ke TransactionLog. */
     public function update(Request $request, ExpenseTransaction $expense): RedirectResponse
     {
-        $data = $request->validate($this->rules(), $this->messages());
+        // Transaksi lama yang sudah melewati batas satu tahun tetap boleh dikoreksi pada tanggal aslinya.
+        $palingAwal = min(PeriodeKeuangan::tanggalPalingAwal(), $expense->transaction_date->toDateString());
+        $data = $request->validate($this->rules($palingAwal), $this->messages());
 
         $lama = $this->snapshot($expense);
         $baru = ['category' => $data['category'], 'amount' => (int) $data['amount'],
@@ -129,13 +132,13 @@ class ExpenseTransactionController extends Controller
         ];
     }
 
-    private function rules(): array
+    private function rules(string $palingAwal): array
     {
         return [
             'category' => ['required', Rule::in(ExpenseTransaction::CATEGORIES)],
             'amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
             'description' => ['nullable', 'string', 'max:255'],
-            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
+            'transaction_date' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:' . $palingAwal],
         ];
     }
 
@@ -152,6 +155,7 @@ class ExpenseTransactionController extends Controller
             'transaction_date.required' => 'Tanggal transaksi wajib diisi.',
             'transaction_date.date' => 'Tanggal transaksi tidak valid.',
             'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melewati hari ini.',
+            'transaction_date.after_or_equal' => 'Tanggal transaksi paling awal ' . PeriodeKeuangan::tanggalPalingAwalTampil() . ' (satu tahun terakhir), agar tetap tercakup di Laporan Keuangan. Periksa kembali tahunnya.',
         ];
     }
 }

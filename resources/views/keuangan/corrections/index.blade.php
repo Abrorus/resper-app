@@ -34,9 +34,9 @@
                     <option value="Penjualan" @selected($jenis === 'Penjualan')>Penjualan</option>
                     <option value="Pengeluaran" @selected($jenis === 'Pengeluaran')>Pengeluaran</option>
                 </select>
-                <button type="submit" class="cursor-pointer rounded-lg border border-[#0b3d31] px-3.5 py-2 font-semibold text-[#0b3d31] hover:bg-[#0b3d31] hover:text-white">Terapkan</button>
+                <button type="submit" class="cursor-pointer rounded-lg border border-[#0b3d31] px-3.5 py-2 font-semibold text-[#0b3d31] hover:bg-[#0b3d31] hover:text-white">Terapkan Filter</button>
                 @if ($jenis !== '' || $cari !== '')
-                    <a href="{{ route('finance.corrections.index') }}" class="px-1 text-[0.92rem] text-[#5a6b66] underline hover:text-[#13211e]">Hapus filter</a>
+                    <a href="{{ route('finance.corrections.index') }}" class="px-1 text-[0.92rem] text-[#5a6b66] underline hover:text-[#13211e]">Batalkan Filter</a>
                 @endif
             </form>
         </div>
@@ -60,7 +60,7 @@
                 <tbody class="block md:table-row-group">
                     @foreach ($transactions as $t)
                         @php $masuk = $t['jenis'] === 'Penjualan'; @endphp
-                        <tr class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 hover:bg-[#f8faf9] md:table-row md:py-0">
+                        <tr class="grid grid-cols-[minmax(0,1fr)_auto] [overflow-wrap:anywhere] gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 hover:bg-[#f8faf9] md:table-row md:py-0">
                             <td class="col-start-1 row-start-3 text-[0.85rem] tabular-nums text-[#5a6b66] md:table-cell md:p-3 md:text-[15px] md:text-[#13211e]">{{ $t['tanggal']->format('d/m/Y') }}</td>
                             <td class="col-start-1 row-start-1 md:table-cell md:p-3">
                                 <b class="font-semibold">{{ $t['ket'] }}</b>
@@ -93,7 +93,7 @@
             @if ($loop->first)<ol class="flex flex-col">@endif
             <li class="grid gap-x-5 gap-y-1 border-t border-[#dce3e0] py-4 md:grid-cols-[170px_1fr]">
                 <div class="text-[0.88rem] text-[#5a6b66]">
-                    <time datetime="{{ $log->created_at->toIso8601String() }}" class="block font-medium text-[#13211e]">{{ $log->created_at->translatedFormat('d M Y') }}</time>
+                    <time datetime="{{ $log->created_at->toIso8601String() }}" class="block font-medium text-[#13211e]">{{ $log->created_at->locale('id')->translatedFormat('d M Y') }}</time>
                     {{ $log->created_at->format('H.i') }} WIB, {{ $log->user?->name ?? 'Pengguna' }}
                 </div>
                 <div>

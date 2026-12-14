@@ -26,7 +26,11 @@
         @else
             <div class="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                 @foreach ($pendingOrders as $order)
-                    @php $aktif = (int) old('order_id') === $order->id && $errors->sales->any(); @endphp
+                    @php
+                        $aktif = (int) old('order_id') === $order->id && $errors->sales->any();
+                        $metodeOrder = \App\Models\SalesTransaction::methodsFor($order);
+                        $satuMetode = count($metodeOrder) === 1;
+                    @endphp
                     <form method="POST" action="{{ route('finance.sales.store') }}" novalidate
                           class="flex flex-col rounded-xl border bg-white p-5 {{ $aktif ? 'border-[#c2362f] ring-3 ring-[#f9e5e3]' : 'border-[#dce3e0]' }}">
                         @csrf
@@ -52,10 +56,10 @@
                         <fieldset class="mb-3">
                             <legend class="mb-1.5 text-[0.9rem] font-medium">Metode pembayaran</legend>
                             <div class="flex flex-wrap gap-1.5">
-                                @foreach ($methods as $m)
+                                @foreach ($metodeOrder as $m)
                                     <label class="cursor-pointer">
-                                        <input type="radio" name="payment_method" value="{{ $m }}" class="peer sr-only" @checked($aktif && old('payment_method') === $m)>
-                                        <span class="inline-block rounded-full border border-[#dce3e0] px-3 py-1.5 text-[0.9rem] hover:border-[#13211e] peer-checked:border-[#0b3d31] peer-checked:bg-[#0b3d31] peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-3 peer-focus-visible:ring-[#0b3d31]/25">{{ $m }}</span>
+                                        <input type="radio" name="payment_method" value="{{ $m }}" class="peer sr-only" @checked($satuMetode || ($aktif && old('payment_method') === $m))>
+                                        <span class="inline-block rounded-full border border-[#dce3e0] px-3 py-1.5 text-[0.9rem] hover:border-[#13211e] peer-checked:border-[#0b3d31] peer-checked:bg-[#0b3d31] peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-3 peer-focus-visible:ring-[#0b3d31]/25">{{ $m }}{{ $satuMetode && $order->platform ? ' (' . $order->platform . ')' : '' }}</span>
                                     </label>
                                 @endforeach
                             </div>
@@ -63,7 +67,7 @@
                         </fieldset>
 
                         <label class="mb-4 flex flex-col gap-1.5">
-                            <span class="text-[0.9rem] font-medium">Nominal diterima</span>
+                            <span class="text-[0.9rem] font-medium">Nominal pembayaran</span>
                             <span class="flex items-center rounded-lg border bg-white focus-within:border-[#0b3d31] focus-within:ring-3 focus-within:ring-[#0b3d31]/12 {{ $aktif && $errors->sales->has('amount') ? 'border-[#c2362f]' : 'border-[#dce3e0]' }}">
                                 <span class="pl-3 font-semibold text-[#5a6b66]">Rp</span>
                                 <input type="number" name="amount" inputmode="numeric" min="1" step="1" value="{{ $aktif ? old('amount') : $order->total }}" class="w-full bg-transparent px-2.5 py-2 font-semibold tabular-nums outline-none">
@@ -98,11 +102,11 @@
                 </thead>
                 <tbody class="block md:table-row-group">
                     @foreach ($sales as $s)
-                        <tr class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 hover:bg-[#f8faf9] md:table-row md:py-0">
+                        <tr class="grid grid-cols-[minmax(0,1fr)_auto] [overflow-wrap:anywhere] gap-x-3 gap-y-1.5 border-b border-[#dce3e0] py-3.5 hover:bg-[#f8faf9] md:table-row md:py-0">
                             <td class="col-start-1 row-start-2 text-[0.85rem] tabular-nums text-[#5a6b66] md:table-cell md:p-3 md:text-[15px] md:text-[#13211e]">{{ $s->transaction_date->format('d/m/Y') }} <small class="text-[#5a6b66] md:block">{{ $s->created_at?->format('H.i') }} WIB</small></td>
                             <td class="col-start-1 row-start-1 md:table-cell md:p-3">
                                 <b class="font-semibold">{{ $s->label() }}</b>
-                                <small class="block text-[0.85rem] text-[#5a6b66]">Dibayar dengan {{ $s->payment_method }}</small>
+                                <small class="block text-[0.85rem] text-[#5a6b66]">Dibayar dengan {{ $s->methodLabel() }}</small>
                             </td>
                             <td class="hidden text-[#5a6b66] md:table-cell md:p-3">{{ $s->user?->name ?? 'Tidak diketahui' }}</td>
                             <td class="col-start-2 row-start-1 whitespace-nowrap text-right font-semibold tabular-nums text-[#12795a] md:table-cell md:p-3">+ {{ $rp($s->amount) }}</td>

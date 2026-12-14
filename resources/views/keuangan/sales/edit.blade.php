@@ -11,7 +11,7 @@
     @include('keuangan._tabs')
 
     <div class="max-w-2xl">
-        <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Koreksi penjualan</h1>
+        <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Koreksi Penjualan</h1>
         <p class="mb-6 mt-1.5 text-[#5a6b66]">
             {{ $sale->label() }}, total Order <b class="font-semibold text-[#13211e]">Rp {{ number_format($sale->order->total, 0, ',', '.') }}</b>.
             Setiap perubahan disimpan di riwayat koreksi.
@@ -41,7 +41,7 @@
                 </label>
                 <label class="flex flex-col gap-1.5">
                     <span class="text-[0.92rem] font-medium">Tanggal transaksi</span>
-                    <input type="date" name="transaction_date" max="{{ now()->toDateString() }}" value="{{ old('transaction_date', $sale->transaction_date->toDateString()) }}"
+                    <input type="date" name="transaction_date" max="{{ now()->toDateString() }}" min="{{ $tanggalMin }}" value="{{ old('transaction_date', $sale->transaction_date->toDateString()) }}"
                            @error('transaction_date') aria-invalid="true" @enderror class="{{ $kelasInput }}">
                 </label>
                 <label class="flex flex-col gap-1.5 md:col-span-2">

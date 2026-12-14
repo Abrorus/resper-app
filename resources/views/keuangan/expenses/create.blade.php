@@ -7,7 +7,7 @@
     @include('keuangan._tabs')
 
     <div class="max-w-2xl">
-        <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Tambah pengeluaran</h1>
+        <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Tambah Pengeluaran</h1>
         <p class="mb-6 mt-1.5 text-[#5a6b66]">Isi data pengeluaran. Setelah disimpan, laporan keuangan langsung diperbarui.</p>
 
         <form method="POST" action="{{ route('finance.expenses.store') }}" novalidate class="flex flex-col gap-5 rounded-xl border border-[#dce3e0] bg-white p-5 md:p-7">

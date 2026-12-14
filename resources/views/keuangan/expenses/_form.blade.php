@@ -26,7 +26,7 @@
 
     <label class="flex flex-col gap-1.5">
         <span class="text-[0.92rem] font-medium">Tanggal transaksi</span>
-        <input type="date" name="transaction_date" max="{{ now()->toDateString() }}"
+        <input type="date" name="transaction_date" max="{{ now()->toDateString() }}" min="{{ min(\App\Support\PeriodeKeuangan::tanggalPalingAwal(), $expense->transaction_date?->toDateString() ?? now()->toDateString()) }}"
                value="{{ old('transaction_date', $expense->transaction_date?->toDateString()) }}"
                @error('transaction_date') aria-invalid="true" @enderror class="{{ $kelasInput }}">
         @error('transaction_date')<span class="text-[0.85rem] text-[#c2362f]">{{ $message }}</span>@enderror

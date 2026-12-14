@@ -7,9 +7,9 @@
     @include('keuangan._tabs')
 
     <div class="max-w-2xl">
-        <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Koreksi pengeluaran</h1>
+        <h1 class="font-['Bricolage_Grotesque',sans-serif] text-[2.1rem] font-bold leading-tight tracking-tight">Koreksi Pengeluaran</h1>
         <p class="mb-6 mt-1.5 text-[#5a6b66]">
-            {{ $expense->label() }}, dicatat {{ $expense->created_at?->translatedFormat('d M Y, H.i') }} oleh {{ $expense->user?->name ?? 'pengguna' }}.
+            {{ $expense->label() }}, dicatat {{ $expense->created_at?->locale('id')->translatedFormat('d M Y, H.i') }} oleh {{ $expense->user?->name ?? 'pengguna' }}.
             Setiap perubahan disimpan di riwayat koreksi.
         </p>
 
