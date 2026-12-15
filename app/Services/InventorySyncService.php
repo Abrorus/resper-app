@@ -16,25 +16,29 @@ class InventorySyncService
      */
     public const RECIPES = [
         'Nasi Goreng Spesial' => [
-            'Beras' => 1,
+            'Nasi' => 1,
             'Telur' => 1,
             'Minyak Goreng' => 1,
             'Cabai Merah' => 1,
+            'Kecap Manis' => 1,
         ],
         'Steak Tenderloin' => [
+            'Daging Sapi' => 1,
             'Minyak Goreng' => 1,
             'Tepung Terigu' => 1,
         ],
         'Soto Ayam' => [
             'Ayam Potong' => 1,
-            'Beras' => 1,
+            'Nasi' => 1,
             'Telur' => 1,
+            'Bumbu Soto' => 1,
         ],
         'Penyetan Ayam Spesial' => [
             'Ayam Potong' => 1,
-            'Beras' => 1,
+            'Nasi' => 1,
             'Minyak Goreng' => 1,
             'Cabai Merah' => 1,
+            'Tahu & Tempe' => 1,
         ],
     ];
 
