@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 class InventorySyncService
 {
     /**
-     * Pemetaan resep bahan inventaris per porsi menu (sesuai MenuSeeder & InventorySeeder).
+     * Pemetaan resep bahan inventaris per porsi menu (cadangan bila menu belum punya resep di database).
      *
      * @var array<string, array<string, int>>
      */
@@ -43,23 +43,24 @@ class InventorySyncService
     ];
 
     /**
-     * Hitung total kebutuhan bahan baku inventaris dari seluruh item pada sebuah Order.
+     * Hitung kebutuhan bahan dari daftar item (menu_name dan quantity), tanpa perlu Order tersimpan.
      *
+     * @param  iterable<array{menu_name: string, quantity: int}>  $items
      * @return array<string, int>
      */
-    public function requirementsForOrder(Order $order): array
+    public function requirementsForItems(iterable $items): array
     {
-        $order->loadMissing('items');
+        $items = collect($items);
 
         $menus = Menu::with('ingredients')
-            ->whereIn('name', $order->items->pluck('menu_name'))
+            ->whereIn('name', $items->pluck('menu_name'))
             ->get()
             ->keyBy('name');
 
         $requirements = [];
 
-        foreach ($order->items as $item) {
-            $menu = $menus->get($item->menu_name);
+        foreach ($items as $item) {
+            $menu = $menus->get($item['menu_name']);
 
             if ($menu && $menu->ingredients->isNotEmpty()) {
                 // Resep dari database (diatur di halaman Kelola Menu)
@@ -68,15 +69,73 @@ class InventorySyncService
                     ->all();
             } else {
                 // Cadangan: resep bawaan, atau bahan yang namanya sama dengan menu
-                $ingredients = self::RECIPES[$item->menu_name] ?? [$item->menu_name => 1];
+                $ingredients = self::RECIPES[$item['menu_name']] ?? [$item['menu_name'] => 1];
             }
 
             foreach ($ingredients as $inventoryName => $qtyPerPortion) {
-                $requirements[$inventoryName] = ($requirements[$inventoryName] ?? 0) + ($qtyPerPortion * (int) $item->quantity);
+                $requirements[$inventoryName] = ($requirements[$inventoryName] ?? 0) + ($qtyPerPortion * (int) $item['quantity']);
             }
         }
 
         return $requirements;
+    }
+
+    /**
+     * Hitung total kebutuhan bahan baku inventaris dari seluruh item pada sebuah Order.
+     *
+     * @return array<string, int>
+     */
+    public function requirementsForOrder(Order $order): array
+    {
+        $order->loadMissing('items');
+
+        return $this->requirementsForItems(
+            $order->items->map(fn ($item) => [
+                'menu_name' => $item->menu_name,
+                'quantity' => (int) $item->quantity,
+            ])
+        );
+    }
+
+    /**
+     * HANYA MENGECEK kecukupan stok untuk daftar item. Stok tidak dikurangi.
+     *
+     * @param  iterable<array{menu_name: string, quantity: int}>  $items
+     *
+     * @throws ValidationException bila ada bahan yang stoknya kurang
+     */
+    public function checkStockForItems(iterable $items): void
+    {
+        $requirements = $this->requirementsForItems($items);
+
+        if ($requirements === []) {
+            return;
+        }
+
+        $inventories = Inventory::query()
+            ->whereIn('name', array_keys($requirements))
+            ->get()
+            ->keyBy('name');
+
+        $shortages = [];
+
+        foreach ($requirements as $name => $needed) {
+            $inventory = $inventories->get($name);
+
+            if (! $inventory) {
+                continue;
+            }
+
+            if ($inventory->total < $needed) {
+                $shortages[] = "{$name} (tersedia {$inventory->total}, butuh {$needed})";
+            }
+        }
+
+        if ($shortages !== []) {
+            throw ValidationException::withMessages([
+                'stock' => 'Stok inventaris tidak mencukupi: '.implode(', ', $shortages).'.',
+            ]);
+        }
     }
 
     /**
