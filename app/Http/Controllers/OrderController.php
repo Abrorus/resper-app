@@ -7,8 +7,8 @@ use App\Models\Order;
 use App\Services\InventorySyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -39,29 +39,52 @@ class OrderController extends Controller
         return view('order.delivery', compact('orders'));
     }
 
-    // CREATE: simpan pesanan offline baru
-    public function store(Request $request)
+    // CREATE: cek stok (tanpa mengurangi), lalu simpan pesanan offline dengan status Pending
+    public function store(Request $request, InventorySyncService $inventorySync)
     {
         $data = $request->validate([
-            'customer_name'    => 'nullable|string|max:100',
-            'guest_count'      => 'nullable|integer|min:1',
-            'table_number'     => 'nullable|string|max:10',
-            'items'            => 'required|array|min:1',
-            'items.*.menu_id'  => 'required|exists:menus,id',
-            'items.*.quantity' => 'required|integer|min:1',
+            'customer_name'    => ['required', 'string', 'max:100'],
+            'guest_count'      => ['required', 'integer', 'min:1'],
+            'table_number'     => ['required', 'string', 'max:10'],
+            'items'            => ['required', 'array', 'min:1'],
+            'items.*.menu_id'  => ['required', 'exists:menus,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
+        ], [
+            'customer_name.required' => 'Nama pelanggan wajib diisi.',
+            'guest_count.required'   => 'Jumlah tamu wajib diisi.',
+            'guest_count.integer'    => 'Jumlah tamu harus berupa angka.',
+            'guest_count.min'        => 'Jumlah tamu minimal 1.',
+            'table_number.required'  => 'Nomor meja wajib diisi.',
+            'items.required'         => 'Pilih minimal satu menu.',
+            'items.min'              => 'Pilih minimal satu menu.',
         ]);
 
-        DB::transaction(function () use ($data) {
+        $menus = Menu::whereIn('id', collect($data['items'])->pluck('menu_id'))->get()->keyBy('id');
+
+        // 1. Cek ketercukupan stok. Hanya mengecek, stok TIDAK dikurangi.
+        $lines = collect($data['items'])->map(fn ($row) => [
+            'menu_name' => $menus[$row['menu_id']]->name,
+            'quantity'  => (int) $row['quantity'],
+        ]);
+
+        try {
+            $inventorySync->checkStockForItems($lines);
+        } catch (ValidationException $e) {
+            return back()->withInput()->with('error', 'Pesanan tidak disimpan. ' . $e->validator->errors()->first());
+        }
+
+        // 2. Stok cukup: simpan pesanan (status Pending)
+        DB::transaction(function () use ($data, $menus) {
             $order = Order::create([
-                'order_number' => 'ORD-' . now()->format('ymdHis') . '-' . Str::upper(Str::random(3)),
-                'customer_name' => $data['customer_name'] ?? null,
-                'guest_count'   => $data['guest_count'] ?? null,
-                'table_number'  => $data['table_number'] ?? null,
+                'order_number'  => 'ORD-' . now()->format('ymdHis') . '-' . Str::upper(Str::random(3)),
+                'customer_name' => $data['customer_name'],
+                'guest_count'   => $data['guest_count'],
+                'table_number'  => $data['table_number'],
             ]);
 
             $total = 0;
             foreach ($data['items'] as $row) {
-                $menu = Menu::find($row['menu_id']);
+                $menu = $menus[$row['menu_id']];
                 $order->items()->create([
                     'menu_name' => $menu->name,
                     'price'     => $menu->price,
@@ -73,10 +96,11 @@ class OrderController extends Controller
             $order->update(['total' => $total]);
         });
 
-        return redirect()->route('order.pesanan')->with('success', 'Pesanan berhasil dibuat.');
+        return redirect()->route('order.pesanan')
+            ->with('success', 'Stok bahan mencukupi dan pesanan berhasil disimpan. Pembayaran dicatat di menu Keuangan.');
     }
 
-    // UPDATE: proses pesanan (ubah status menjadi processed & sinkronkan pengurangan stok inventaris)
+    // UPDATE (cadangan): proses pesanan. Alur utama sekarang lewat Keuangan (Catat Transaksi).
     public function process(Order $order, InventorySyncService $inventorySync)
     {
         if ($order->status !== 'pending') {
@@ -103,7 +127,7 @@ class OrderController extends Controller
         return back()->with('success', 'Pesanan diproses.');
     }
 
-    // DELETE: batalkan pesanan (ubah status menjadi cancelled)
+    // DELETE: batalkan pesanan Pending (stok tidak berubah karena belum pernah dikurangi)
     public function destroy(Order $order)
     {
         if ($order->status !== 'pending') {
@@ -115,19 +139,25 @@ class OrderController extends Controller
         return back()->with('success', 'Pesanan dibatalkan.');
     }
 
-    // Simulasi pesanan masuk dari platform pihak ketiga (untuk demo)
-    public function simulate()
+    // Simulasi pesanan masuk dari platform pihak ketiga (untuk demo). Dicek stoknya dulu, sama seperti pesanan offline.
+    public function simulate(InventorySyncService $inventorySync)
     {
         $menu = Menu::inRandomOrder()->first();
 
         if (! $menu) {
-            return back()->with('success', 'Belum ada data menu. Jalankan MenuSeeder dulu.');
+            return back()->with('error', 'Belum ada data menu. Tambahkan menu di Kelola Menu dulu.');
         }
 
         $qty = rand(1, 3);
 
+        try {
+            $inventorySync->checkStockForItems([['menu_name' => $menu->name, 'quantity' => $qty]]);
+        } catch (ValidationException $e) {
+            return back()->with('error', 'Pesanan dari platform ditolak. ' . $e->validator->errors()->first());
+        }
+
         $order = Order::create([
-            'order_number'  => 'ORD-' . now()->format('ymdHis'),
+            'order_number'  => 'ORD-' . now()->format('ymdHis') . '-' . Str::upper(Str::random(3)),
             'customer_name' => 'Pelanggan Online',
             'type'          => 'third_party',
             'platform'      => collect(['GoFood', 'GrabFood', 'ShopeeFood'])->random(),

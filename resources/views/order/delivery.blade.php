@@ -70,11 +70,7 @@
                 </div>
 
                 <div class="mt-4 flex gap-2">
-                    <form method="POST" action="{{ route('order.process', $order) }}">
-                        @csrf @method('PATCH')
-                        <button class="rounded-xl bg-[#27AE60] px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#1f9a52]">Proses Pesanan</button>
-                    </form>
-                    <form method="POST" action="{{ route('order.destroy', $order) }}">
+                    <form method="POST" action="{{ route('order.destroy', $order) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
                         @csrf @method('DELETE')
                         <button class="rounded-xl border border-red-300 px-4 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50">Batal</button>
                     </form>

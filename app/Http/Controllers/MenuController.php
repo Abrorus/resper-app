@@ -22,8 +22,9 @@ class MenuController extends Controller
             ->with('ingredients')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('category', 'like', "%{$search}%");
+                    $q->whereLike('name', "%{$search}%")
+                        ->orWhereLike('category', "%{$search}%")
+                        ->orWhereHas('ingredients', fn ($i) => $i->whereLike('name', "%{$search}%"));
                 });
             })
             ->orderBy('category')
